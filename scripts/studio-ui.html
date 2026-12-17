@@ -1,0 +1,83 @@
+<header class="gs-bar">
+  <a class="gs-logo" href="index.html">GEOLLIM<small>편집국</small></a>
+  <span class="gs-sp"></span>
+  <span class="gs-vault" id="gsVault"></span>
+  <a class="gs-btn" href="index.html">📖 잡지 보기</a>
+  <button class="gs-btn" id="gsEngine" title="API 키 · 모델 붙여넣기 · NAI 세부 설정 · 화풍 사전 (picbook 엔진실)">⚙️ 엔진실</button>
+</header>
+
+<main class="gs-main">
+  <section class="gs-desk">
+    <div class="gs-field">
+      <label for="seed2">주제 · 명령</label>
+      <textarea id="seed2" class="gs-seed" placeholder="한 줄이면 된다. 여기 적은 건 그림과 논평 양쪽에 끝까지 박힌다.&#10;예) 장마철 퇴근길, 젖은 실크 블라우스와 투명 우산 / 한복 배자 위 가터, 달밤 마루 / 크로스드레서 신사, 호텔 바 거울 앞"></textarea>
+    </div>
+
+    <div class="gs-field">
+      <label>판 짜기</label>
+      <div class="gs-seg" id="gsMode">
+        <button data-mode="spread" data-n="2" class="on">화보 2쪽 <small>기본</small></button>
+        <button data-mode="spread" data-n="4">화보 4쪽</button>
+        <button data-mode="spread" data-n="1">1쪽</button>
+        <button data-mode="issue">한 호 통째</button>
+      </div>
+    </div>
+
+    <div class="gs-field">
+      <label>판형</label>
+      <div class="gs-seg" id="gsOri">
+        <button data-ori="auto" class="on">그림마다 자동</button>
+        <button data-ori="portrait">세로</button>
+        <button data-ori="landscape">가로</button>
+        <button data-ori="square">정사각</button>
+      </div>
+    </div>
+
+    <div class="gs-field">
+      <label>화가 <small id="gsEngCnt"></small></label>
+      <div class="gs-chips" id="gsEngines"></div>
+      <div class="gs-row"><span>모델당 장수</span>
+        <select id="gsCount" class="gs-in"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+        <span class="gs-anlas" id="gsAnlas"></span>
+      </div>
+    </div>
+
+    <div class="gs-field">
+      <label for="gsCurator">편집장 (글 쓰는 AI)</label>
+      <select id="gsCurator" class="gs-in gs-wide"></select>
+    </div>
+
+    <div class="gs-field">
+      <label for="cInstr2">논평 지시 <small>— 문체·방향. 쓰면 기본 걸림체보다 이긴다</small></label>
+      <textarea id="cInstr2" class="gs-note" placeholder="예) 편집장이 독자한테 반말로 / 의학 소견서 흉내 내다 무너지게 / 마지막 줄은 디씨 베댓처럼 / 더 야하게, 그래도 옷은 입힌 채"></textarea>
+    </div>
+
+    <div class="gs-field">
+      <label for="styleText2">화풍 <small>— NAI 작가 태그 그대로 붙여도 된다</small></label>
+      <textarea id="styleText2" class="gs-note" placeholder="예) fashion editorial photo, film grain, 35mm / 1.2::artist:xxx::, oil painting"></textarea>
+    </div>
+
+    <details class="gs-more" id="gsIssueOpts">
+      <summary>호수 · 내보내기 · 원고 입고</summary>
+      <div class="gs-row"><span>호수</span><input class="gs-in" id="magNo" type="number" min="1" value="2" style="width:70px">
+        <span>한 호 통째일 때 내지 화보</span><select class="gs-in" id="magCuts"><option value="0">0컷</option><option value="2" selected>2컷</option><option value="4">4컷</option><option value="6">6컷</option></select></div>
+      <label class="gs-check"><input type="checkbox" id="magExtra"> 한 호 통째일 때 투표 후보 3 + 광고 1컷도 찍기</label>
+      <div class="gs-row"><span>🚀 레포</span><input class="gs-in" id="magRepo" value="schockwave720/gitclaudeMag" style="flex:1"><span>브랜치</span><input class="gs-in" id="magBranch" value="main" style="width:80px"></div>
+      <textarea class="gs-note" id="magModels" placeholder="👤 모델 지정 — 예) 흑발 장신 여성 30세 / 트랜스 모델 은발 29세 / 크로스드레서, 넓은 어깨 34세"></textarea>
+      <textarea class="gs-note" id="magManus" placeholder="📝 원고 입고 — 여기 붙인 하이쿠·한시·글은 한 글자도 안 고치고 제자리에 끼운다"></textarea>
+    </details>
+
+    <button class="gs-go" id="gsGo">📰 찍는다</button>
+    <div class="gs-prog"><i id="gsProg"></i></div>
+    <div class="gs-like" id="gsLikeCnt"></div>
+    <p class="gs-rule">전원 가상 · 21세 이상 · 성기·유두 비노출 · 실존인물 금지 · 결제 없음. 이 규칙은 편집장 프롬프트와 화가 네거티브에 자동으로 박힌다.</p>
+  </section>
+
+  <section class="gs-out" id="gsOut">
+    <div class="gs-empty">
+      <div class="gs-empty-m">GEOLLIM</div>
+      <p>주제를 던지고 <b>찍는다</b>를 누르면<br>편집장이 걸림체로 쓰고, 화가가 찍고, 여기 잡지 지면이 깔린다.</p>
+      <p class="gs-dim">그림 누르면 크게 · 크게 연 그림을 한 번 더 누르면 원본 크기</p>
+    </div>
+  </section>
+</main>

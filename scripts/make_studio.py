@@ -1,0 +1,53 @@
+"""picbook index.html → 걸림 편집국 studio.html
+사용: python3 scripts/make_studio.py ../picbook/index.html studio.html
+picbook이 업데이트되면 이걸 다시 돌린다 (손으로 병합하지 말 것)."""
+import sys,re,os
+src,dst=sys.argv[1],sys.argv[2]
+s=open(src,encoding='utf-8').read()
+def rep(a,b,count=1):
+    global s
+    n=s.count(a)
+    assert n>=1,('missing',a[:80])
+    if count==1: assert n==1,('multi',n,a[:80])
+    s=s.replace(a,b) if count!=1 else s.replace(a,b,1)
+rep('<title>그림책제조기 v1216-2 | PicBook Maker</title>','<title>걸림 편집국 | GEOLLIM Studio</title>\n<meta name="robots" content="noindex, nofollow">\n<meta name="rating" content="adult">')
+rep('<h1>📖 그림책<span>제조기</span> <span style="font-size:11px;color:var(--dim);font-weight:400">v1216-2 · 🔒 키 금고</span></h1>',
+    '<h1>✒️ 걸림 <span>편집국</span> <span style="font-size:11px;color:var(--dim);font-weight:400">GEOLLIM Studio · picbook v1216-2 엔진 · 🔒 키 금고 공유</span></h1>')
+rep('<p class="sub">씨앗 한 톨(단어·주제·사진) → 큐레이터가 해석·논평·영문 프롬프트 집필 → 화가(이미지 모델)가 그린다 → 클릭 한 번으로 Google Drive</p>',
+    '<p class="sub">기획 씨앗 → 큐레이터(텍스트 AI)가 한 호 전체를 딴지·디씨풍으로 집필 + 화보 프롬프트 → 화가들이 표지 3종·룩북·화보를 찍는다 → 📖 가제본 · 📦 ZIP · 🚀 GitHub &nbsp;|&nbsp; <a href="index.html" style="color:var(--accent)">← 잡지로</a></p>')
+# GitHub 토큰 칸
+rep("  {id:'elevenlabs',label:'🔊 ElevenLabs (논평 읽어주기)',placeholder:'sk_...'},",
+    "  {id:'elevenlabs',label:'🔊 ElevenLabs (논평 읽어주기)',placeholder:'sk_...'},\n  {id:'github',label:'🐙 GitHub (걸림 편집국 🚀 직행 · contents:write 토큰)',placeholder:'github_pat_...'},")
+# 큐레이터 프롬프트 → 잡지 편집장 프롬프트, 토큰·시간 넉넉히
+rep('const sys=buildCuratorPrompt();','const sys=buildMagPrompt();')
+rep("max_tokens:4000,system:sys","max_tokens:16000,system:sys")
+rep("else body.max_tokens=4000;","else body.max_tokens=16000;")
+a=s.index('async function callCurator');b=s.index('function repairJSON')
+seg=s[a:b].replace('max_tokens=8000','max_tokens=16000').replace('max_completion_tokens=8000','max_completion_tokens=16000')
+s=s[:a]+seg+s[b:]
+rep("const TIMEOUT={text:90000,image:150000};","const TIMEOUT={text:300000,image:150000};")
+# runAll 연결
+rep("    const ori=oriSel==='auto'?plan.orientation:oriSel;\n","    const ori=oriSel==='auto'?plan.orientation:oriSel;\n    const MK=magBegin(plan,model,prov,gal);\n")
+rep("genImage(eng,scene,ori,signal).then(url=>{","genImage(eng,scene,magOri(scene,ori),signal).then(url=>{")
+rep("mountImage(slot,url,{eng,scene,ori,title,fname,label:engLabel(eng)+(count>1?' #'+(k+1):'')});",
+    "mountImage(slot,url,{eng,scene,ori:magOri(scene,ori),title,fname,label:engLabel(eng)+(count>1?' #'+(k+1):'')});magImg(MK,scene,url,slot);")
+rep("const title=(plan.title||'무제')+(plan.scenes.length>1?` — ${si+1}/${plan.scenes.length} ${scene.scene_ko||''}`:'');",
+    "const title=(plan.title||'무제')+` — ${scene.slot||si+1} ${scene.scene_ko||''}`;")
+rep("{const say=si===0&&plan.commentary?plan.commentary:scene.scene_ko;","{const say=scene.scene_ko;")
+# 연작 카드 숨김 (잡지는 슬롯이 장면 수를 정한다)
+rep('<div class="card">\n  <div class="card-hdr"><span class="card-title">📚 연작 모드</span>','<div class="card" style="display:none">\n  <div class="card-hdr"><span class="card-title">📚 연작 모드</span>')
+# 잡지 전용 UI를 맨 위에, picbook 화면은 '엔진실'로 접어 둔다
+UI=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'studio-ui.html'),encoding='utf-8').read()
+rep('<body>\n<div class="wrap">','<body>\n'+UI+'\n<div id="engineRoom" class="engine-room" hidden>\n<div class="wrap">')
+rep('<div class="toast" id="toast"></div>','</div><!-- /engineRoom -->\n<div class="toast" id="toast"></div>')
+rep('</head>','<link rel="stylesheet" href="assets/studio.css">\n</head>')
+rep('''<textarea class="seed" id="seed" placeholder="주제, 단어, 시 한 줄, 장면 묘사… 아무거나.''','''<textarea class="seed" id="seed" placeholder="이번 호 기획 씨앗 — 테마 한 줄이면 된다.''')
+s=re.sub(r'예\) 비 오는 날 척추 수술실[^"]*"','예) 장마 특집: 젖은 실크와 우산 아래의 선 / 한복×란제리 2탄: 배자와 가터 / 오피스룩 특집: 단추 아홉 개의 밤"',s,count=1)
+rep('🖼️ 제조 시작','📰 이번 호 찍기',count=0)
+# 노골 기본값 대신 암시
+rep('<label class="opt sel"><input type="radio" name="heat" value="soft" checked> 🧼 순화','<label class="opt"><input type="radio" name="heat" value="soft"> 🧼 순화')
+rep('<label class="opt"><input type="radio" name="heat" value="imply"> 🌫️ 암시','<label class="opt sel"><input type="radio" name="heat" value="imply" checked> 🌫️ 암시')
+rep("hdr['X-Title']='PicBook Maker';","hdr['X-Title']='Geollim Studio';")
+rep('</body>','<script src="assets/studio-mag.js"></script>\n<script src="assets/studio-ui.js"></script>\n</body>')
+open(dst,'w',encoding='utf-8').write(s)
+print('ok',len(s))

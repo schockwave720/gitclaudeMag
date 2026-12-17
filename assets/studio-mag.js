@@ -8,7 +8,7 @@ function magVal(id,d){const e=document.getElementById(id);return e?(e.type==='ch
 function magIssueNo(){const n=parseInt(magVal('magNo','1'))||1;return String(n).padStart(3,'0');}
 function magSlots(){const n=parseInt(magVal('magCuts','2'))||0;const s=[...MAG_SLOTS_BASE];for(let i=1;i<=n;i++)s.push('pictorial_'+i);if(magVal('magExtra',false))s.push('cand_1','cand_2','cand_3','ad_1');return s;}
 
-function buildMagPrompt(){
+function buildIssuePrompt(){
   const no=magIssueNo();const slots=magSlots();
   const style=STYLES[document.getElementById('styleSel')?.value]||STYLES.auto;
   const styleText=(document.getElementById('styleText')?.value||'').trim();
@@ -72,7 +72,7 @@ FINAL CHECK: HARD RULES first, then the owner's instructions, then that every @s
 
 /* ── 가제본 상태 ── */
 const MAG={drafts:[],seq:0};
-function magOri(scene,ori){return (scene&&ORI[scene.orientation])?scene.orientation:ori;}
+function magOri(scene,ori){const f=(typeof GS!=='undefined'&&GS.ori)||'auto';if(f!=='auto')return f;return (scene&&ORI[scene.orientation])?scene.orientation:(ORI[ori]?ori:'portrait');}
 function magBegin(plan,model,prov,gal){
   if(!plan.issue){plan.issue={id:'issue_'+magIssueNo(),issue:'ISSUE '+magIssueNo(),title:plan.title||'',covers:[],sections:[]};}
   const d={id:++MAG.seq,plan,model:model.name,prov:prov.name,pick:{},cands:{}};MAG.drafts.push(d);
