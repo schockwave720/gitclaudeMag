@@ -74,15 +74,7 @@
       <textarea id="styleText2" class="gs-note" placeholder="예) fashion editorial photo, film grain, 35mm / 1.2::artist:xxx::, oil painting"></textarea>
     </div>
 
-    <details class="gs-more" id="gsIssueOpts">
-      <summary>호수 · 내보내기 · 원고 입고</summary>
-      <div class="gs-row"><span>호수</span><input class="gs-in" id="magNo" type="number" min="1" value="2" style="width:70px">
-        <span>한 호 통째일 때 내지 화보</span><select class="gs-in" id="magCuts"><option value="0">0컷</option><option value="2" selected>2컷</option><option value="4">4컷</option><option value="6">6컷</option></select></div>
-      <label class="gs-check"><input type="checkbox" id="magExtra"> 한 호 통째일 때 투표 후보 3 + 광고 1컷도 찍기</label>
-      <div class="gs-row"><span>🚀 레포</span><input class="gs-in" id="magRepo" value="schockwave720/gitclaudeMag" style="flex:1"><span>브랜치</span><input class="gs-in" id="magBranch" value="main" style="width:80px"></div>
-      <textarea class="gs-note" id="magModels" placeholder="👤 모델 지정 — 예) 흑발 장신 여성 30세 / 트랜스 모델 은발 29세 / 크로스드레서, 넓은 어깨 34세"></textarea>
-      <textarea class="gs-note" id="magManus" placeholder="📝 원고 입고 — 여기 붙인 하이쿠·한시·글은 한 글자도 안 고치고 제자리에 끼운다"></textarea>
-    </details>
+    <input type="hidden" id="magNo" value="2">
 
     <button class="gs-go" id="gsGo">📰 찍는다</button>
     <div class="gs-prog"><i id="gsProg"></i></div>

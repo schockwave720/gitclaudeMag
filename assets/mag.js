@@ -219,12 +219,9 @@ async function build(){
       tocAdd(s.title,s.kicker||"READERS' CORNER",s.desc);
       if(s.ads&&s.ads.length){const ai=page('ads','ADVERTORIAL',true);ai.insertAdjacentHTML('beforeend',s.ads.map(a=>`<div class="ad">${a.img?`<img data-z="${esc(a.brand)}" src="${esc(img(a.img))}" style="width:100%;max-height:340px;object-fit:cover;margin-bottom:12px">`:''}<div class="brand">${esc(a.brand)}</div><div class="copy">${inline(a.copy)}</div><div class="sub">${inline(a.sub||'')}</div></div>`).join(''));zoomables(ai);}
       break;}
-    case 'feature':{const ph=page('photo',s.kicker||'PICTORIAL');
-      ph.innerHTML=`<div class="ph-bg" style="background-image:url('${esc(img(s.img))}')"></div><img class="ph" data-z="${esc(s.headline||'')}" src="${esc(img(s.img))}" alt=""><div class="cap"><h4>${inline(s.headline||'')}</h4>${s.quote?`<q>${inline(s.quote)}</q>`:''}</div>`;zoomables(ph);
-      tocAdd(s.headline||'피처',s.kicker||'FEATURE',s.desc);
-      const inn=page('feature',s.kicker||'PICTORIAL');head(inn,s.kicker||'PICTORIAL',s.headline,s.quote);
-      inn.appendChild(h('div','md dropcap',md(s.body||await getText(s))));
-      if(s.comments)inn.appendChild(board(key,s.comments));break;}
+    case 'feature':{const ph=page('photo feature',s.kicker||'PICTORIAL');
+      ph.innerHTML=`<div class="ph-bg" style="background-image:url('${esc(img(s.img))}')"></div><img class="ph" data-z="${esc(s.headline||'')}" src="${esc(img(s.img))}" alt=""><div class="cap"><div class="kicker" style="color:var(--gold)">${esc(s.kicker||'')}</div><h4>${inline(s.headline||'')}</h4>${s.quote?`<q>${inline(s.quote)}</q>`:''}${s.body?`<p>${inline(String(s.body).replace(/\n+/g,' '))}</p>`:''}${(s.comments||[]).length?`<div class="fc">${s.comments.slice(0,2).map(c=>`<span>${esc(c.nick||'ㅇㅇ')}(${esc(c.ip||'')}) ${inline(c.text)} <b>▲${c.up|0}</b></span>`).join('')}</div>`:''}</div>`;
+      zoomables(ph);tocAdd(s.headline||'피처',s.kicker||'FEATURE',s.desc);break;}
     case 'photo':default:{const inn=page('photo',s.kicker||'PICTORIAL');
       inn.innerHTML=`<div class="ph-bg" style="background-image:url('${esc(img(s.img))}')"></div><img class="ph" data-z="${esc(s.headline||'')}" src="${esc(img(s.img))}" alt=""><div class="cap">${s.kicker?`<div class="kicker" style="color:var(--gold)">${esc(s.kicker)}</div>`:''}<h4>${inline(s.headline||'')}</h4>${s.quote?`<q>${inline(s.quote)}</q>`:''}${s.comment?`<p>${inline(s.comment)}</p>`:''}</div>`;
       zoomables(inn);if(s.toc!==false)tocAdd(s.headline||s.title||'화보',s.kicker||'PICTORIAL',s.desc);}

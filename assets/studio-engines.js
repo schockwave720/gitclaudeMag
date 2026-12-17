@@ -1,0 +1,47 @@
+/* 걸림 편집국 — 추가 화가 (RunPod Z-Image · Poe · Gemini 3.1 Flash Image)
+   picbook 본체의 xFetch / xJSON / findImg / getKey 를 그대로 쓴다. 키는 금고에서만 꺼낸다. */
+'use strict';
+// RunPod 서버리스 Z-Image Turbo (ComfyUI) — /run 넣고 /status 4초마다. 성인 가능
+async function genRunpodZImage(scene,ori,signal){
+  const key=getKey('runpod');if(!key)throw new Error('RunPod 키 필요 — ⚙️ 엔진실 🔑 칸');
+  const EP='yz8615vlq4z14c',H={'Content-Type':'application/json',Authorization:'Bearer '+key};
+  const [w,h]=ori==='portrait'?[832,1216]:ori==='square'?[1024,1024]:[1216,832];
+  const prompt=(scene.prompt_natural||scene.prompt_tags||'')+' Clean image: no watermark, no signature, no logo, no text in any corner.';
+  const seed=Math.floor(Math.random()*2**31);
+  const workflow={
+    "1":{class_type:"UNETLoader",inputs:{unet_name:"z_image_turbo_bf16.safetensors",weight_dtype:"default"}},
+    "2":{class_type:"CLIPLoader",inputs:{clip_name:"qwen_3_4b.safetensors",type:"lumina2",device:"default"}},
+    "3":{class_type:"VAELoader",inputs:{vae_name:"ae.safetensors"}},
+    "4":{class_type:"ModelSamplingAuraFlow",inputs:{model:["1",0],shift:3}},
+    "5":{class_type:"CLIPTextEncode",inputs:{clip:["2",0],text:prompt}},
+    "6":{class_type:"ConditioningZeroOut",inputs:{conditioning:["5",0]}},
+    "7":{class_type:"EmptySD3LatentImage",inputs:{width:w,height:h,batch_size:1}},
+    "8":{class_type:"KSampler",inputs:{model:["4",0],positive:["5",0],negative:["6",0],latent_image:["7",0],seed,steps:8,cfg:1,sampler_name:"res_multistep",scheduler:"simple",denoise:1}},
+    "9":{class_type:"VAEDecode",inputs:{samples:["8",0],vae:["3",0]}},
+    "10":{class_type:"SaveImage",inputs:{images:["9",0],filename_prefix:"geollim"}}};
+  const base='https://api.runpod.ai/v2/'+EP;
+  let st=await xJSON(await xFetch(base+'/run',{method:'POST',headers:H,body:JSON.stringify({input:{workflow}})},'RunPod',signal),'RunPod');
+  const id=st.id;if(!id)throw new Error('RunPod: 작업 id 없음');
+  const t0=Date.now();
+  while(!['COMPLETED','FAILED','CANCELLED','TIMED_OUT'].includes(st.status)){
+    if(signal?.aborted){fetch(base+'/cancel/'+id,{method:'POST',headers:H}).catch(()=>{});throw new Error('취소됨');}
+    if(Date.now()-t0>10*60*1000){fetch(base+'/cancel/'+id,{method:'POST',headers:H}).catch(()=>{});throw new Error('RunPod: 10분 초과');}
+    await new Promise(r=>setTimeout(r,4000));
+    st=await xJSON(await xFetch(base+'/status/'+id,{headers:{Authorization:'Bearer '+key}},'RunPod',signal),'RunPod');
+  }
+  if(st.status!=='COMPLETED')throw new Error('RunPod '+st.status+': '+String(st.error||'').slice(0,140));
+  const im=st.output?.images?.[0];if(!im?.data)throw new Error('RunPod: 이미지 없음');
+  return 'data:image/png;base64,'+im.data.replace(/^data:[^,]+,/,'');
+}
+// Poe — 채팅 응답 속 그림 주소를 뽑는다. SFW 전용
+async function genPoe(scene,model,signal){
+  const key=getKey('poe');if(!key)throw new Error('Poe 키 필요 — ⚙️ 엔진실 🔑 칸');
+  const d=await xJSON(await xFetch('https://api.poe.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({model,messages:[{role:'user',content:(scene.prompt_natural||scene.prompt_tags||'').slice(0,4000)}],stream:false})},'Poe',signal),'Poe');
+  const c=d?.choices?.[0]?.message?.content;const txt=Array.isArray(c)?c.map(p=>p.text||p.image_url?.url||'').join(' '):String(c||'');
+  const m=/(https?:\/\/[^\s)"'\]]+\.(?:png|jpe?g|webp)[^\s)"'\]]*)|(https?:\/\/[^\s)"'\]]+)|(data:image\/[^\s)"']+)/i.exec(txt);
+  const u=findImg(d)||(m&&(m[1]||m[3]||m[2]));if(!u)throw new Error('Poe: 응답에 그림이 없다 '+txt.slice(0,100));return u;
+}
+// 🔞 노골(상반신 노출)일 때는 성인 가능 화가로만 보낸다. 나머지는 그 카드만 건너뜀
+const GM_ADULT_OK=new Set(['nai','nai5c','nai45','rpzimage','gm_venice_lustify','gm_venice_flux']);
+function gmAdultOk(eng){if(GM_ADULT_OK.has(eng))return true;const x=(typeof xEngs==='function'?xEngs():[]).find(y=>y.id===eng);return !!(x&&x.kind==='nai');}
+function gmBare(){return typeof GS!=='undefined'&&GS.heat==='bare';}
