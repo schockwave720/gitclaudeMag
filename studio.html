@@ -143,7 +143,7 @@ textarea.note{width:100%;background:var(--bg);border:1px solid var(--border);bor
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="assets/studio.css?v=20261217h">
+<link rel="stylesheet" href="assets/studio.css?v=20261217i">
 </head>
 <body>
 <header class="gs-bar">
@@ -211,6 +211,12 @@ textarea.note{width:100%;background:var(--bg);border:1px solid var(--border);bor
         <select id="gsCount" class="gs-in"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
         <span class="gs-anlas" id="gsAnlas"></span>
       </div>
+      <details class="gs-rp"><summary>🏃 RunPod 볼륨 화가 세부 <small>— 비우면 모델 기본값 · 장당 약 $0.01–0.03, 첫 장은 1–3분 (콜드스타트)</small></summary>
+        <div class="gs-row"><span>steps</span><input id="gsRpSteps" class="gs-in" type="number" min="10" max="40" placeholder="SemiReal 28 · MOSS 25">
+          <span>CFG</span><input id="gsRpCfg" class="gs-in" type="number" step="0.5" min="1" max="9" placeholder="SemiReal 5.5 · MOSS 3.5 · Dirty 2.5"></div>
+        <div class="gs-row"><span>Dirty-Moss 디테일러</span><input id="gsRpDet" class="gs-in" type="number" step="0.1" min="0" max="1" placeholder="0.8"></div>
+        <small class="gs-civst">볼륨 워커는 1대라 여러 개 고르면 줄을 선다. 실패가 아니라 대기다.</small>
+      </details>
       <div class="gs-civ">
         <div class="gs-row"><input id="gsCivIn" class="gs-in" placeholder="🔗 Civitai 링크 붙이기 — 체크포인트든 LoRA든 (civitai.com/models/…)"><button id="gsCivAdd" class="gs-btn">화가로 들이기</button></div>
         <div class="gs-row"><span>LoRA 세기</span><select id="gsCivW" class="gs-in"><option>0.6</option><option>0.7</option><option selected>0.8</option><option>0.9</option><option>1.0</option><option>1.2</option></select><small class="gs-civst" id="gsCivSt">LoRA는 맞는 바탕(Pony·Illustrious·SDXL·Flux·Z-Image) 위에 얹고, 트리거 단어는 알아서 넣는다</small></div>
@@ -340,6 +346,7 @@ textarea.note{width:100%;background:var(--bg);border:1px solid var(--border);bor
       <label class="opt sel"><input type="checkbox" name="imgEng" value="nai" checked> NovelAI V5 Full (기본)</label>
       <label class="opt"><input type="checkbox" name="imgEng" value="nai5c"> NovelAI V5 Curated (얌전·빠름)</label>
       <label class="opt"><input type="checkbox" name="imgEng" value="nai45"> NovelAI V4.5 Full (옛맛)</label>
+      <label class="opt"><input type="checkbox" name="imgEng" value="nai45c"> NovelAI V4.5 Curated (옛맛·얌전)</label>
     </div>
     <div class="nai-set">
       <span title="Opus 무료 한도는 28까지">스텝 <input type="number" class="inp" id="naiSteps" min="1" max="50" style="width:46px"></span>
@@ -376,6 +383,10 @@ textarea.note{width:100%;background:var(--bg);border:1px solid var(--border);bor
     <div style="font-size:9px;font-weight:600;color:var(--dim);margin:4px 0 2px">🏃 RunPod · 🅿️ Poe · 💎 추가</div>
     <div class="optgrid">
       <label class="opt"><input type="checkbox" name="imgEng" value="rpzimage"> RunPod Z-Image Turbo (싸고 성인 가능)</label>
+      <label class="opt"><input type="checkbox" name="imgEng" value="rpsemireal"> RunPod SemiRealMM v5 (반실사·성인 가능)</label>
+      <label class="opt"><input type="checkbox" name="imgEng" value="rpprimelust"> RunPod PrimeLust MOSS (실사 화보·성인 가능)</label>
+      <label class="opt"><input type="checkbox" name="imgEng" value="rpyogi"> RunPod Yogi MOSS v2 (실사·성인 가능)</label>
+      <label class="opt"><input type="checkbox" name="imgEng" value="rpdirtymoss"> RunPod Dirty-Moss V2 (사진풍·성인 가능)</label>
       <label class="opt"><input type="checkbox" name="imgEng" value="gemflash"> Gemini 3.1 Flash Image</label>
       <label class="opt"><input type="checkbox" name="imgEng" value="poeflux2"> Poe FLUX 2 Pro</label>
       <label class="opt"><input type="checkbox" name="imgEng" value="poeseedream"> Poe Seedream 5.0 Pro</label>
@@ -881,14 +892,14 @@ function parseCuratorJSON(raw){
 }
 
 // ===== 이미지 엔진 =====
-const IMG_LABELS={rpzimage:'RunPod Z-Image Turbo',gemflash:'Gemini 3.1 Flash Image',poeflux2:'Poe FLUX 2 Pro',poeseedream:'Poe Seedream 5.0 Pro',poeideogram:'Poe Ideogram v3',poeqwen:'Poe Qwen Image 2 Pro',muse:'Meta Muse Image 1.0',civzimg:'Civitai Z-Image Turbo',civanima:'Civitai Anima',krea3:'Krea 3',nai:'NovelAI V5 Full',nai5c:'NovelAI V5 Curated',nai45:'NovelAI V4.5 Full',nanobana3:'NanoBanana 3',nanobana21:'NanoBanana 2.1',nanobana2lite:'NanoBanana 2 Lite',nanobanapro:'NanoBanana Pro',gpt:'GPT Image 2.6 Flare',gptpro:'GPT Image 2.6 Sunburst',grok:'Grok Imagine 2.0',grokpro:'Grok Imagine 2.0 고화질'};
+const IMG_LABELS={rpzimage:'RunPod Z-Image Turbo',rpsemireal:'RunPod SemiRealMM v5',rpprimelust:'RunPod PrimeLust MOSS',rpyogi:'RunPod Yogi MOSS v2',rpdirtymoss:'RunPod Dirty-Moss V2',nai45c:'NovelAI V4.5 Curated',gemflash:'Gemini 3.1 Flash Image',poeflux2:'Poe FLUX 2 Pro',poeseedream:'Poe Seedream 5.0 Pro',poeideogram:'Poe Ideogram v3',poeqwen:'Poe Qwen Image 2 Pro',muse:'Meta Muse Image 1.0',civzimg:'Civitai Z-Image Turbo',civanima:'Civitai Anima',krea3:'Krea 3',nai:'NovelAI V5 Full',nai5c:'NovelAI V5 Curated',nai45:'NovelAI V4.5 Full',nanobana3:'NanoBanana 3',nanobana21:'NanoBanana 2.1',nanobana2lite:'NanoBanana 2 Lite',nanobanapro:'NanoBanana Pro',gpt:'GPT Image 2.6 Flare',gptpro:'GPT Image 2.6 Sunburst',grok:'Grok Imagine 2.0',grokpro:'Grok Imagine 2.0 고화질'};
 const ORI={
   landscape:{gemini:'16:9',gpt:'1536x1024',grok:'16:9',nai:[1216,832]},
   portrait:{gemini:'2:3',gpt:'1024x1536',grok:'2:3',nai:[832,1216]},
   square:{gemini:'1:1',gpt:'1024x1024',grok:'1:1',nai:[1024,1024]},
 };
 async function genImage(eng,scene,ori,signal){
-  if(typeof gmBare==='function'&&gmBare()&&!gmAdultOk(eng))throw new Error('🔞 노골은 NovelAI·RunPod·Venice만 — 이 화가는 건너뜀');
+  if(typeof gmBare==='function'&&gmBare()&&!gmAdultOk(eng))throw new Error('🔞 노골은 NovelAI·RunPod만 — 이 화가는 건너뜀');
   const o=ORI[ori]||ORI.landscape;
   switch(eng){
     case 'nanobana3': return genGemini(scene.prompt_natural,'gemini-nano-banana-3',o.gemini,signal);
@@ -907,6 +918,8 @@ async function genImage(eng,scene,ori,signal){
     case 'nai5c': return genNAI(scene,'nai-diffusion-5-curated',o.nai,signal);
     case 'nai45': return genNAI(scene,'nai-diffusion-4-5-full',o.nai,signal);
     case 'rpzimage': return genRunpodZImage(scene,ori,signal);
+    case 'rpsemireal': case 'rpprimelust': case 'rpyogi': case 'rpdirtymoss': return genRunpodVol(eng,scene,ori,signal);
+    case 'nai45c': return genNAI(scene,'nai-diffusion-4-5-curated',o.nai,signal);
     case 'gemflash': return genGemini(scene.prompt_natural,'gemini-3.1-flash-image',o.gemini,signal);
     case 'poeflux2': return genPoe(scene,'flux-2-pro',signal);
     case 'poeseedream': return genPoe(scene,'seedream-5.0-pro',signal);
@@ -1905,10 +1918,11 @@ function init(){
 }
 init();
 </script>
-<script src="assets/studio-engines.js?v=20261217h"></script>
-<script src="assets/studio-mag.js?v=20261217h"></script>
-<script src="assets/studio-ui.js?v=20261217h"></script>
-<script src="assets/studio-mat.js?v=20261217h"></script>
-<script src="assets/studio-link.js?v=20261217h"></script>
+<script src="assets/runpod-workflows.js?v=20261217i"></script>
+<script src="assets/studio-engines.js?v=20261217i"></script>
+<script src="assets/studio-mag.js?v=20261217i"></script>
+<script src="assets/studio-ui.js?v=20261217i"></script>
+<script src="assets/studio-mat.js?v=20261217i"></script>
+<script src="assets/studio-link.js?v=20261217i"></script>
 </body>
 </html>

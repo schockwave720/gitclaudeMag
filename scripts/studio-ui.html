@@ -63,6 +63,12 @@
         <select id="gsCount" class="gs-in"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
         <span class="gs-anlas" id="gsAnlas"></span>
       </div>
+      <details class="gs-rp"><summary>🏃 RunPod 볼륨 화가 세부 <small>— 비우면 모델 기본값 · 장당 약 $0.01–0.03, 첫 장은 1–3분 (콜드스타트)</small></summary>
+        <div class="gs-row"><span>steps</span><input id="gsRpSteps" class="gs-in" type="number" min="10" max="40" placeholder="SemiReal 28 · MOSS 25">
+          <span>CFG</span><input id="gsRpCfg" class="gs-in" type="number" step="0.5" min="1" max="9" placeholder="SemiReal 5.5 · MOSS 3.5 · Dirty 2.5"></div>
+        <div class="gs-row"><span>Dirty-Moss 디테일러</span><input id="gsRpDet" class="gs-in" type="number" step="0.1" min="0" max="1" placeholder="0.8"></div>
+        <small class="gs-civst">볼륨 워커는 1대라 여러 개 고르면 줄을 선다. 실패가 아니라 대기다.</small>
+      </details>
       <div class="gs-civ">
         <div class="gs-row"><input id="gsCivIn" class="gs-in" placeholder="🔗 Civitai 링크 붙이기 — 체크포인트든 LoRA든 (civitai.com/models/…)"><button id="gsCivAdd" class="gs-btn">화가로 들이기</button></div>
         <div class="gs-row"><span>LoRA 세기</span><select id="gsCivW" class="gs-in"><option>0.6</option><option>0.7</option><option selected>0.8</option><option>0.9</option><option>1.0</option><option>1.2</option></select><small class="gs-civst" id="gsCivSt">LoRA는 맞는 바탕(Pony·Illustrious·SDXL·Flux·Z-Image) 위에 얹고, 트리거 단어는 알아서 넣는다</small></div>
