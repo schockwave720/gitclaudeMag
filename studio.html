@@ -143,7 +143,7 @@ textarea.note{width:100%;background:var(--bg);border:1px solid var(--border);bor
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="assets/studio.css?v=20261217f">
+<link rel="stylesheet" href="assets/studio.css?v=20261217g">
 </head>
 <body>
 <header class="gs-bar">
@@ -1239,8 +1239,9 @@ async function genCustom(x,scene,ori,signal){
   } else if(x.kind==='civitai'){
     let air=x.model;
     if(!/^urn:air:/i.test(air)){ // 모델 번호 → 공개 API로 AIR 주소 알아내기
-      const [mid,vid]=air.split('@');const mr=await fetchWithTimeout(vid?`https://civitai.com/api/v1/model-versions/${vid}`:`https://civitai.com/api/v1/models/${mid}`,{},20000,signal);const md=await mr.json();
-      const ver=vid?md:(md.modelVersions||[])[0];air=ver?.air;if(!air)throw new Error('Civitai: 이 모델의 AIR 주소를 못 찾았다');
+      const [mid,vid]=air.split('@');const CH={headers:{Authorization:'Bearer '+key}};let md={};
+      try{const mr=await fetchWithTimeout(vid?`https://civitai.com/api/v1/model-versions/${vid}`:`https://civitai.com/api/v1/models/${mid}?nsfw=true`,CH,20000,signal);md=await mr.json();}catch(e){if(signal?.aborted)throw e;}
+      const ver=vid?md:(md.modelVersions||[])[0];air=ver?.air||gmCivAir(mid,ver,x);if(!air)throw new Error('Civitai: 모델 '+mid+' 조회 실패'+(md.error?' ('+(md.error.message||md.error)+')':'')+' — Civitai 키 확인, 또는 모델 페이지 링크(…@버전번호)로 다시 붙여라');
       if(/:lora:|:lycoris:|:embedding:/i.test(air))throw new Error('Civitai: LoRA·임베딩은 단독으로 못 그린다 — 체크포인트 링크를 붙여라');
       const a=xEngs();const me=a.find(y=>y.id===x.id);if(me){me.model=air;localStorage.setItem(XENG_KEY,JSON.stringify(a));}}
     const eco=(air.split(':')[2]||'sdxl').toLowerCase();
@@ -1899,9 +1900,9 @@ function init(){
 }
 init();
 </script>
-<script src="assets/studio-engines.js?v=20261217f"></script>
-<script src="assets/studio-mag.js?v=20261217f"></script>
-<script src="assets/studio-ui.js?v=20261217f"></script>
-<script src="assets/studio-mat.js?v=20261217f"></script>
+<script src="assets/studio-engines.js?v=20261217g"></script>
+<script src="assets/studio-mag.js?v=20261217g"></script>
+<script src="assets/studio-ui.js?v=20261217g"></script>
+<script src="assets/studio-mat.js?v=20261217g"></script>
 </body>
 </html>

@@ -45,3 +45,13 @@ async function genPoe(scene,model,signal){
 const GM_ADULT_OK=new Set(['nai','nai5c','nai45','rpzimage','gm_venice_lustify','gm_venice_flux']);
 function gmAdultOk(eng){if(GM_ADULT_OK.has(eng))return true;const x=(typeof xEngs==='function'?xEngs():[]).find(y=>y.id===eng);return !!(x&&x.kind==='nai');}
 function gmBare(){return typeof GS!=='undefined'&&GS.heat==='bare';}
+
+/* Civitai AIR 조립: 공개 API가 air 필드를 안 주거나 성인 모델을 숨길 때.
+   번호만 아는 프리셋은 검증된 버전 번호로 바로 간다. */
+const GM_CIV_FALLBACK={'257749':'urn:air:sdxl:checkpoint:civitai:257749@290640','827184':'urn:air:sdxl:checkpoint:civitai:827184@2514310'}; // Pony V6 XL · WAI-NSFW Illustrious (Civitai 문서 예시)
+function gmCivAir(mid,ver,x){
+  if(ver&&ver.id){const b=String(ver.baseModel||'').toLowerCase();
+    const eco=/flux/.test(b)?'flux1':/sd ?1\.5|sd1/.test(b)?'sd1':/sd ?3/.test(b)?'sd3':'sdxl'; // Pony·Illustrious·SDXL 계열은 sdxl
+    return `urn:air:${eco}:checkpoint:civitai:${mid}@${ver.id}`;}
+  return GM_CIV_FALLBACK[String(mid)]||'';
+}
