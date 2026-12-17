@@ -129,6 +129,7 @@ function gsInit(){
   gs$('gsCount').value=String(GSLS.get('count',1));gs$('gsCount').onchange=e=>GSLS.set('count',+e.target.value);
   gs$('gsEngine').onclick=()=>{const r=gs$('engineRoom');r.hidden=!r.hidden;if(!r.hidden)r.scrollIntoView({behavior:'smooth'});else{gsEngines();gsCurators();}};
   gs$('gsGo').onclick=()=>GS.run?gsStop():gsRun();
+  gs$('gsView').onclick=e=>{if(GS.d&&Object.keys(GS.d.pick).length){e.preventDefault();magPreview(GS.d).catch(er=>showToast('❌ '+er.message));}};
   {const e=gs$('gsLikeCnt');if(e)e.onclick=()=>{if(GSLS.get('likes',[]).length&&confirm('❤️ 취향 기록을 비운다?')){GSLS.set('likes',[]);gsLikeCnt();}};gsLikeCnt();}
   gsEngines();gsCurators();gsVaultBadge();setInterval(gsVaultBadge,3000);
   const an=gs$('naiAnlas');if(an){const cp=()=>{gs$('gsAnlas').textContent=an.textContent?'⚓ Anlas '+an.textContent:'';};cp();new MutationObserver(cp).observe(an,{childList:true,characterData:true,subtree:true});}

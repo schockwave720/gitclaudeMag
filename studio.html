@@ -143,14 +143,14 @@ textarea.note{width:100%;background:var(--bg);border:1px solid var(--border);bor
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="assets/studio.css">
+<link rel="stylesheet" href="assets/studio.css?v=20261217c">
 </head>
 <body>
 <header class="gs-bar">
   <a class="gs-logo" href="index.html">GEOLLIM<small>편집국</small></a>
   <span class="gs-sp"></span>
   <span class="gs-vault" id="gsVault"></span>
-  <a class="gs-btn" href="index.html">📖 잡지 보기</a>
+  <a class="gs-btn" href="index.html" id="gsView" title="방금 찍은 지면이 있으면 그걸로, 없으면 발행된 호로">📖 잡지 보기</a>
   <button class="gs-btn" id="gsEngine" title="API 키 · 모델 붙여넣기 · NAI 세부 설정 · 화풍 사전 (picbook 엔진실)">⚙️ 엔진실</button>
 </header>
 
@@ -1874,7 +1874,7 @@ function init(){
 }
 init();
 </script>
-<script src="assets/studio-mag.js"></script>
-<script src="assets/studio-ui.js"></script>
+<script src="assets/studio-mag.js?v=20261217c"></script>
+<script src="assets/studio-ui.js?v=20261217c"></script>
 </body>
 </html>
