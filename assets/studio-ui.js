@@ -42,7 +42,7 @@ ${bare?'LEVEL 노골: lingerie falling off, topless, bare breasts and nipples, n
 function buildMagPrompt(){return GS.mode==='issue'?buildIssuePrompt():buildSpreadPrompt(GS.n);}
 function buildSpreadPrompt(n){
   const instr=gs$('cInstr2').value.trim()||GS_DEFAULT_VOICE;const styleText=gs$('styleText2').value.trim();
-  const models=(gs$('magModels')?.value||'').trim();
+  const models='';
   const forced=GS.ori!=='auto'?GS.ori:'';
   const slots=Array.from({length:n},(_,i)=>'page_'+(i+1));const H=gsHeat();
   return `You are the editor-in-chief AND art director of GEOLLIM MAGAZINE (걸림 잡지), a 21+ adult fashion & parody web magazine. Make ${n} magazine page${n>1?'s':''} — each one a full-bleed picture with its own Korean commentary — from the owner's TOPIC.
@@ -64,7 +64,7 @@ KOREAN TEXT — 걸림 house style (unless the owner's direction says otherwise)
 - 디씨 감성 for the reader comments: nick "ㅇㅇ" or a gallery handle, fake partial IP like "118.235", an "up" count; 개드립, 과몰입.
 ${H.text}
 - Witty, literary, sharp. No greetings, no disclaimers, no moralizing, never explain the joke.
-Per page: "kicker" (1-3 English words, caps), "headline" (Korean, ≤ 24 chars, the hook), "quote" (one line the model says, in “ ”), "body" (the 논평: 350-650 Korean chars, 2-4 paragraphs separated by blank lines, about THIS picture and the topic), "comments" (2-3 DC-style lines).
+THE PICTURE IS THE STAR; the words are a caption that bites. Per page: "kicker" (1-3 English words, caps), "headline" (Korean, ≤ 18 chars, a filthy hook), "quote" (≤ 25 chars, what the model whispers, in “ ”), "body" (the 논평: 60-160 Korean chars, 2-3 SHORT sentences, one paragraph — every sentence must land: 찰지게, 노골적, 비속, 음란, 웃기게. Long = FAILURE), "comments" (1-2 DC-style one-liners, ≤ 30 chars each).
 
 PICTURE per page:
 - "orientation": ${forced?`always "${forced}" (owner forced it).`:'choose per composition — "portrait" for full-body fashion, "landscape" for wide scenes, rooms, two people or environment, "square" for close-ups and details. Mix them when the sequence benefits.'}
@@ -119,7 +119,7 @@ function gsPresets(){
   GS_PRESETS.forEach(p=>{if(seen.has(p.id))return;seen.add(p.id);if(!have.find(x=>x.id===p.id)){have.push({...p});add++;}});
   GSLS.set('presetsSeen',[...seen]);if(add){localStorage.setItem(XENG_KEY,JSON.stringify(have));xEngRender();}
 }
-function gsEngKey(v){if(/^nai/.test(v))return 'novelai';if(/^nanobana/.test(v))return 'gemini';if(/^gpt/.test(v))return 'openai';if(/^grok/.test(v))return 'xai';if(/^civ/.test(v))return 'civitai';if(v==='krea3')return 'krea';const x=(typeof xEngs==='function'?xEngs():[]).find(y=>y.id===v);return x?.keyId||'';}
+function gsEngKey(v){if(v==='rpzimage')return 'runpod';if(/^poe/.test(v))return 'poe';if(v==='gemflash')return 'gemini';if(/^gm_venice/.test(v))return 'venice';if(/^nai/.test(v))return 'novelai';if(/^nanobana/.test(v))return 'gemini';if(/^gpt/.test(v))return 'openai';if(/^grok/.test(v))return 'xai';if(/^civ/.test(v))return 'civitai';if(v==='krea3')return 'krea';const x=(typeof xEngs==='function'?xEngs():[]).find(y=>y.id===v);return x?.keyId||'';}
 function gsEngines(){
   const box=gs$('gsEngines');box.replaceChildren();const want=new Set(GSLS.get('engines',['nai']));let last='';
   document.querySelectorAll('#engineRoom input[name="imgEng"]').forEach(inp=>{
@@ -129,6 +129,7 @@ function gsEngines(){
     const c=document.createElement('span');c.className='gs-chip'+(inp.checked?' on':'');c.dataset.v=inp.value;
     c.textContent=(inp.parentElement.textContent||inp.value).replace(/✕\s*$/,'').replace(/🔑\?/,'').trim();
     const k=gsEngKey(inp.value);if(k&&!getKey(k)&&!(typeof vaultExists==='function'&&vaultExists())){const s=document.createElement('span');s.className='k';s.textContent='🔑?';c.appendChild(s);}
+    c.dataset.adult=(typeof gmAdultOk==='function'&&gmAdultOk(inp.value))?'1':'0';
     c.onclick=()=>{inp.checked=!inp.checked;inp.closest('.opt')?.classList.toggle('sel',inp.checked);c.classList.toggle('on',inp.checked);gsSaveEng();};
     box.appendChild(c);});
   gsSaveEng();
@@ -149,16 +150,18 @@ function gsInit(){
   // 숨은 엔진실 컨트롤과 입력 동기화
   const link=(a,b,k)=>{const A=gs$(a),B=gs$(b);A.value=GSLS.get(k,'')||'';if(B)B.value=A.value;A.addEventListener('input',()=>{GSLS.set(k,A.value);if(B)B.value=A.value;});};
   link('seed2','seed','seed');link('cInstr2','cInstr','instr');link('styleText2','styleText','style');
-  ['magNo','magCuts','magRepo','magBranch','magModels','magManus'].forEach(id=>{const e=gs$(id);const v=GSLS.get(id,null);if(v!=null&&e.type!=='checkbox')e.value=v;e.addEventListener('change',()=>GSLS.set(id,e.value));});
+  // 호수는 발행된 호 다음 번호로 자동
+  fetch('content/issues.json',{cache:'no-cache'}).then(r=>r.json()).then(a=>{const n=Math.max(0,...(Array.isArray(a)?a:[]).map(x=>parseInt(String(x.id).replace(/\D/g,''))||0))+1;gs$('magNo').value=String(n);}).catch(()=>{});
   {const h=document.querySelector('#engineRoom input[name="heat"][value="raw"]');if(h)h.checked=true;}
   {const t=document.querySelector('#engineRoom input[name="cTone"][value="custom"]');if(t)t.checked=true;}
   const m=GSLS.get('mode',{mode:'spread',n:2});GS.mode=m.mode;GS.n=m.n||2;
   gs$('gsMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mode===GS.mode&&(GS.mode==='issue'||+b.dataset.n===GS.n)));
-  gsSeg('gsMode',d=>{GS.mode=d.mode;GS.n=+(d.n||2);GSLS.set('mode',{mode:GS.mode,n:GS.n});if(GS.mode==='issue')gs$('gsIssueOpts').open=true;});
+  gsSeg('gsMode',d=>{GS.mode=d.mode;GS.n=+(d.n||2);GSLS.set('mode',{mode:GS.mode,n:GS.n});});
   GS.body=GSLS.get('body','glam');gs$('gsBody').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.body===GS.body));
   gsSeg('gsBody',d=>{GS.body=d.body;GSLS.set('body',GS.body);});
   GS.heat=GSLS.get('heat','hot');gs$('gsHeat').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.heat===GS.heat));
-  gsSeg('gsHeat',d=>{GS.heat=d.heat;GSLS.set('heat',GS.heat);});
+  gsSeg('gsHeat',d=>{GS.heat=d.heat;GSLS.set('heat',GS.heat);document.body.classList.toggle('gs-bare',GS.heat==='bare');});
+  document.body.classList.toggle('gs-bare',GS.heat==='bare');
   GS.ori=GSLS.get('ori','auto');gs$('gsOri').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ori===GS.ori));
   gsSeg('gsOri',d=>{GS.ori=d.ori;GSLS.set('ori',GS.ori);const o=gs$('orientation');if(o)o.value=GS.ori;});
   gs$('gsCount').value=String(GSLS.get('count',1));gs$('gsCount').onchange=e=>GSLS.set('count',+e.target.value);
@@ -214,8 +217,6 @@ function gsIssueBar(out,d){
   bar.innerHTML=`<h2><small>${gsEsc(GS.mode==='issue'?iss.issue:'FEATURE · '+(p.scenes||[]).length+' PAGES')}</small>${gsInline(p.title||iss.title||'무제')}</h2>`;
   const mk=(t,fn,tip)=>{const b=document.createElement('button');b.className='gs-btn';b.textContent=t;if(tip)b.title=tip;b.onclick=()=>fn(d).catch(e=>showToast('❌ '+e.message));bar.appendChild(b);};
   mk('📖 잡지로 보기',magPreview,'잡지 화면에서 펼쳐 본다 (이 브라우저에만 저장)');
-  mk('📦 ZIP',magZip,'content/issue_NNN/ 폴더째');
-  mk('🚀 GitHub',magGitHub,'🔑 GitHub 토큰으로 레포에 바로 커밋');
   const st=document.createElement('div');st.className='st';d.status=st;bar.appendChild(st);
   out.appendChild(bar);
   if(p.commentary||p.tagline){const l=document.createElement('div');l.className='gs-lead';l.innerHTML=gsInline(p.tagline?p.tagline+(p.commentary?' — '+p.commentary:''):p.commentary);out.appendChild(l);}

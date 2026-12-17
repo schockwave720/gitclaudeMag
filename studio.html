@@ -143,7 +143,7 @@ textarea.note{width:100%;background:var(--bg);border:1px solid var(--border);bor
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="assets/studio.css?v=20261217d">
+<link rel="stylesheet" href="assets/studio.css?v=20261217e">
 </head>
 <body>
 <header class="gs-bar">
@@ -222,15 +222,7 @@ textarea.note{width:100%;background:var(--bg);border:1px solid var(--border);bor
       <textarea id="styleText2" class="gs-note" placeholder="예) fashion editorial photo, film grain, 35mm / 1.2::artist:xxx::, oil painting"></textarea>
     </div>
 
-    <details class="gs-more" id="gsIssueOpts">
-      <summary>호수 · 내보내기 · 원고 입고</summary>
-      <div class="gs-row"><span>호수</span><input class="gs-in" id="magNo" type="number" min="1" value="2" style="width:70px">
-        <span>한 호 통째일 때 내지 화보</span><select class="gs-in" id="magCuts"><option value="0">0컷</option><option value="2" selected>2컷</option><option value="4">4컷</option><option value="6">6컷</option></select></div>
-      <label class="gs-check"><input type="checkbox" id="magExtra"> 한 호 통째일 때 투표 후보 3 + 광고 1컷도 찍기</label>
-      <div class="gs-row"><span>🚀 레포</span><input class="gs-in" id="magRepo" value="schockwave720/gitclaudeMag" style="flex:1"><span>브랜치</span><input class="gs-in" id="magBranch" value="main" style="width:80px"></div>
-      <textarea class="gs-note" id="magModels" placeholder="👤 모델 지정 — 예) 흑발 장신 여성 30세 / 트랜스 모델 은발 29세 / 크로스드레서, 넓은 어깨 34세"></textarea>
-      <textarea class="gs-note" id="magManus" placeholder="📝 원고 입고 — 여기 붙인 하이쿠·한시·글은 한 글자도 안 고치고 제자리에 끼운다"></textarea>
-    </details>
+    <input type="hidden" id="magNo" value="2">
 
     <button class="gs-go" id="gsGo">📰 찍는다</button>
     <div class="gs-prog"><i id="gsProg"></i></div>
@@ -369,6 +361,15 @@ textarea.note{width:100%;background:var(--bg);border:1px solid var(--border);bor
       <label class="opt"><input type="checkbox" name="imgEng" value="civzimg"> Civitai Z-Image Turbo</label>
       <label class="opt"><input type="checkbox" name="imgEng" value="civanima"> Civitai Anima (애니·태그)</label>
       <label class="opt"><input type="checkbox" name="imgEng" value="krea3"> Krea 3</label>
+    </div>
+    <div style="font-size:9px;font-weight:600;color:var(--dim);margin:4px 0 2px">🏃 RunPod · 🅿️ Poe · 💎 추가</div>
+    <div class="optgrid">
+      <label class="opt"><input type="checkbox" name="imgEng" value="rpzimage"> RunPod Z-Image Turbo (싸고 성인 가능)</label>
+      <label class="opt"><input type="checkbox" name="imgEng" value="gemflash"> Gemini 3.1 Flash Image</label>
+      <label class="opt"><input type="checkbox" name="imgEng" value="poeflux2"> Poe FLUX 2 Pro</label>
+      <label class="opt"><input type="checkbox" name="imgEng" value="poeseedream"> Poe Seedream 5.0 Pro</label>
+      <label class="opt"><input type="checkbox" name="imgEng" value="poeideogram"> Poe Ideogram v3</label>
+      <label class="opt"><input type="checkbox" name="imgEng" value="poeqwen"> Poe Qwen Image 2 Pro</label>
     </div>
     <div id="customEngWrap"></div>
     <div style="margin-top:8px;padding:8px;border:1px dashed var(--border);border-radius:6px">
@@ -581,7 +582,8 @@ const API_KEYS_CONFIG=[
   {id:'elevenlabs',label:'🔊 ElevenLabs (논평 읽어주기)',placeholder:'sk_...'},
   {id:'github',label:'🐙 GitHub (걸림 편집국 🚀 직행 · contents:write 토큰)',placeholder:'github_pat_...'},
   {id:'venice',label:'🎭 Venice.ai (무검열 화가 · Lustify·Flux Uncensored)',placeholder:'키'},
-  {id:'runpod',label:'🏃 RunPod (보관만 · ComfyUI 팟 미연결)',placeholder:'rpa_...'},
+  {id:'runpod',label:'🏃 RunPod (서버리스 Z-Image · 성인 가능)',placeholder:'rpa_...'},
+  {id:'poe',label:'🅿️ Poe (화가 · FLUX 2·Seedream·Ideogram 등)',placeholder:'키'},
   {id:'jev',label:'⚖️ TypeSafe Jev (보관만)',placeholder:'apikey...'},
   {id:'nari',label:'🗣️ Nari TTS (보관만)',placeholder:'sk-...'},
 ];
@@ -868,13 +870,14 @@ function parseCuratorJSON(raw){
 }
 
 // ===== 이미지 엔진 =====
-const IMG_LABELS={muse:'Meta Muse Image 1.0',civzimg:'Civitai Z-Image Turbo',civanima:'Civitai Anima',krea3:'Krea 3',nai:'NovelAI V5 Full',nai5c:'NovelAI V5 Curated',nai45:'NovelAI V4.5 Full',nanobana3:'NanoBanana 3',nanobana21:'NanoBanana 2.1',nanobana2lite:'NanoBanana 2 Lite',nanobanapro:'NanoBanana Pro',gpt:'GPT Image 2.6 Flare',gptpro:'GPT Image 2.6 Sunburst',grok:'Grok Imagine 2.0',grokpro:'Grok Imagine 2.0 고화질'};
+const IMG_LABELS={rpzimage:'RunPod Z-Image Turbo',gemflash:'Gemini 3.1 Flash Image',poeflux2:'Poe FLUX 2 Pro',poeseedream:'Poe Seedream 5.0 Pro',poeideogram:'Poe Ideogram v3',poeqwen:'Poe Qwen Image 2 Pro',muse:'Meta Muse Image 1.0',civzimg:'Civitai Z-Image Turbo',civanima:'Civitai Anima',krea3:'Krea 3',nai:'NovelAI V5 Full',nai5c:'NovelAI V5 Curated',nai45:'NovelAI V4.5 Full',nanobana3:'NanoBanana 3',nanobana21:'NanoBanana 2.1',nanobana2lite:'NanoBanana 2 Lite',nanobanapro:'NanoBanana Pro',gpt:'GPT Image 2.6 Flare',gptpro:'GPT Image 2.6 Sunburst',grok:'Grok Imagine 2.0',grokpro:'Grok Imagine 2.0 고화질'};
 const ORI={
   landscape:{gemini:'16:9',gpt:'1536x1024',grok:'16:9',nai:[1216,832]},
   portrait:{gemini:'2:3',gpt:'1024x1536',grok:'2:3',nai:[832,1216]},
   square:{gemini:'1:1',gpt:'1024x1024',grok:'1:1',nai:[1024,1024]},
 };
 async function genImage(eng,scene,ori,signal){
+  if(typeof gmBare==='function'&&gmBare()&&!gmAdultOk(eng))throw new Error('🔞 노골은 NovelAI·RunPod·Venice만 — 이 화가는 건너뜀');
   const o=ORI[ori]||ORI.landscape;
   switch(eng){
     case 'nanobana3': return genGemini(scene.prompt_natural,'gemini-nano-banana-3',o.gemini,signal);
@@ -892,6 +895,12 @@ async function genImage(eng,scene,ori,signal){
     case 'nai': return genNAI(scene,'nai-diffusion-5-full',o.nai,signal);
     case 'nai5c': return genNAI(scene,'nai-diffusion-5-curated',o.nai,signal);
     case 'nai45': return genNAI(scene,'nai-diffusion-4-5-full',o.nai,signal);
+    case 'rpzimage': return genRunpodZImage(scene,ori,signal);
+    case 'gemflash': return genGemini(scene.prompt_natural,'gemini-3.1-flash-image',o.gemini,signal);
+    case 'poeflux2': return genPoe(scene,'flux-2-pro',signal);
+    case 'poeseedream': return genPoe(scene,'seedream-5.0-pro',signal);
+    case 'poeideogram': return genPoe(scene,'ideogram-v3',signal);
+    case 'poeqwen': return genPoe(scene,'qwen-image-2-pro',signal);
   }
   {const x=xEngs().find(y=>y.id===eng);if(x)return genCustom(x,scene,ori,signal);}
   throw new Error('알 수 없는 엔진 — 떼어진 화가일 수 있다');
@@ -1622,7 +1631,7 @@ function vaultBar(){
 // ── 📥 키 장부(api20261209.txt 형식) 해석 → 회사별 키 ──
 // 맨 아래 '사용 흔적 없음/구버전' 섹션, Bybit 거래 키, GROKTRADING_EXEC_TOKEN, invalid 키는 버린다.
 const LEDGER_SKIP=/bybit|trading|exec_token|거래/i;
-const LEDGER_TITLE=[[/typesafe|\bjev\b/i,'jev'],[/inception|mercury/i,'inception'],[/gemini/i,'gemini'],[/novelai|noble/i,'novelai'],[/civitai/i,'civitai'],[/hugging/i,'huggingface'],[/wavespeed/i,'wavespeed'],[/deepseek/i,'deepseek'],[/runpod/i,'runpod'],[/minimax/i,'minimax'],[/elevenlabs/i,'elevenlabs'],[/groq/i,'groq'],[/xai|grok/i,'xai'],[/openai|dall/i,'openai'],[/krea|klea/i,'krea'],[/openrouter/i,'openrouter'],[/nari/i,'nari'],[/anthropic|claude/i,'anthropic'],[/meta|llama/i,'meta'],[/moonshot|kimi/i,'moonshot'],[/cerebras/i,'cerebras'],[/z\.ai|\bzai\b/i,'zai'],[/arcee/i,'arcee'],[/sambanova/i,'sambanova'],[/oauth|client.?id/i,'gdrive_cid'],[/fal\b/i,'fal'],[/replicate/i,'replicate'],[/together/i,'together'],[/mistral/i,'mistral'],[/nous/i,'nous']];
+const LEDGER_TITLE=[[/\bpoe\b/i,'poe'],[/venice/i,'venice'],[/typesafe|\bjev\b/i,'jev'],[/inception|mercury/i,'inception'],[/gemini/i,'gemini'],[/novelai|noble/i,'novelai'],[/civitai/i,'civitai'],[/hugging/i,'huggingface'],[/wavespeed/i,'wavespeed'],[/deepseek/i,'deepseek'],[/runpod/i,'runpod'],[/minimax/i,'minimax'],[/elevenlabs/i,'elevenlabs'],[/groq/i,'groq'],[/xai|grok/i,'xai'],[/openai|dall/i,'openai'],[/krea|klea/i,'krea'],[/openrouter/i,'openrouter'],[/nari/i,'nari'],[/anthropic|claude/i,'anthropic'],[/meta|llama/i,'meta'],[/moonshot|kimi/i,'moonshot'],[/cerebras/i,'cerebras'],[/z\.ai|\bzai\b/i,'zai'],[/arcee/i,'arcee'],[/sambanova/i,'sambanova'],[/oauth|client.?id/i,'gdrive_cid'],[/fal\b/i,'fal'],[/replicate/i,'replicate'],[/together/i,'together'],[/mistral/i,'mistral'],[/nous/i,'nous']];
 const LEDGER_PREFIX=[[/^sk-ant-/,'anthropic'],[/^xai-/,'xai'],[/^pst-/,'novelai'],[/^gsk_/,'groq'],[/^csk-/,'cerebras'],[/^sk-or-/,'openrouter'],[/^hf_/,'huggingface'],[/^wsk_/,'wavespeed'],[/^rpa_/,'runpod'],[/^sk-proj-/,'openai'],[/^AIza/,'gemini'],[/^r8_/,'replicate'],[/\.apps\.googleusercontent\.com$/,'gdrive_cid']];
 function ledgerParse(text){
   const out=[];let top='',sub='',prev='',acct=null,open=[];
@@ -1884,7 +1893,8 @@ function init(){
 }
 init();
 </script>
-<script src="assets/studio-mag.js?v=20261217d"></script>
-<script src="assets/studio-ui.js?v=20261217d"></script>
+<script src="assets/studio-engines.js?v=20261217e"></script>
+<script src="assets/studio-mag.js?v=20261217e"></script>
+<script src="assets/studio-ui.js?v=20261217e"></script>
 </body>
 </html>

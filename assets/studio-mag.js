@@ -40,13 +40,13 @@ ISSUE STRUCTURE — the "issue" object (reader schema, keep keys exactly):
 {"id":"issue_${no}","issue":"ISSUE ${no}","date":"YYYY MONTH (English)","title":"이번 호 제목 (may use **bold**)","tagline":"한 줄","theme":"2-3 sentences","price":"₩19,900","rating":"21+",
  "covers":[3 × {"edition":"일반판|스페셜판|컬렉터스판","label":"REGULAR EDITION|SPECIAL EDITION|COLLECTOR'S EDITION","img":"@variant_cover_1|@variant_cover_2|@variant_cover_3","model":"가상 이름 (가상 · 나이)","headline":"표지 헤드라인, wrap the hottest words in {braces}; \\n allowed","lines":["굵은말|설명" × 3 cover lines],"desc":"이 에디션 설명 + ((츳코미))"}],
  "sections":[
-  {"type":"letter","kicker":"EDITOR'S LETTER","title":"...","lead":"...","body":"markdown, 600-900 Korean chars, ## headings and > pull-quote allowed","sign":"편집장 가명"},
+  {"type":"letter","kicker":"EDITOR'S LETTER","title":"...","lead":"...","body":"markdown, 300-450 Korean chars, ## headings and > pull-quote allowed","sign":"편집장 가명"},
   {"type":"interview","kicker":"COVER STORY","title":"모델 이름 — “한 줄 인용”","lead":"...","cover_img":"@cover_story","cover_caption":"...","quote":"“...”","img":"@editor_portrait","img_caption":"편집장 포트레이트 캡션","qa":[6 × {"q":"...","a":"..."}]},
   {"type":"keywords","kicker":"TREND KEYWORDS","title":"이번 달 5대 꼴림 키워드","lead":"...","items":[5 × {"tag":"#해시태그","heat":1-5,"desc":"..."}]},
   {"type":"lookbook","kicker":"LOOKBOOK · FUSION SPECIAL","title":"신상 룩북 & 한복×란제리 퓨전 특집 ...","lead":"...","looks":[3 × {"img":"@look_1|@look_2|@look_3","name":"...","spec":["소재:...","컬러:...","포인트:...","앵글:..."],"caption":"..."}]},
-${slots.filter(s=>/^pictorial_/.test(s)).map(s=>`  {"type":"photo","kicker":"PICTORIAL","img":"@${s}","headline":"짧은 헤드라인","quote":"“모델의 한마디”","comment":"딴지/디씨풍 논평 1-2문장"},`).join('\n')}
-  {"type":"column","kicker":"EDITOR'S LECTURE","title":"편집장 직강 — ...","byline":"글 · 가명","body":"markdown 800-1200 chars: 딴지식 쌈마이 패션·꼴림 철학 사설, ## 소제목 3개","comments":[3 × {"nick":"ㅇㅇ","ip":"118.235","text":"...","up":n}]},
-  {"type":"story","kicker":"SERIAL · EP.01","title":"연재 제목 — 제N화 「...」","byline":"글 · 새벽 두 시의 사서","body":"markdown 700-1000 chars, sensual but clothed, ends on a hook","next":"다음 화 예고"},
+${slots.filter(s=>/^pictorial_/.test(s)).map(s=>`  {"type":"photo","kicker":"PICTORIAL","img":"@${s}","headline":"짧은 헤드라인","quote":"“모델의 한마디”","comment":"찰진 한두 문장"},`).join('\n')}
+  {"type":"column","kicker":"EDITOR'S LECTURE","title":"편집장 직강 — ...","byline":"글 · 가명","body":"markdown 400-600 chars: 딴지식 쌈마이 패션·꼴림 철학 사설, ## 소제목 3개","comments":[3 × {"nick":"ㅇㅇ","ip":"118.235","text":"...","up":n}]},
+  {"type":"story","kicker":"SERIAL · EP.01","title":"연재 제목 — 제N화 「...」","byline":"글 · 새벽 두 시의 사서","body":"markdown 400-600 chars, sensual but clothed, ends on a hook","next":"다음 화 예고"},
   {"type":"critique","kicker":"CRITIQUE","title":"걸림 비평 — ...","lead":"...","items":[2-3 × {"work":"작품 (감독, 연도)","kind":"영화|MV|음악","score":"♥♥♥♥","axes":["구도: ...","조명: ...","사운드: ..."],"body":"..."}],"rookie":{"name":"신인 발굴 — ...(가상)","body":"..."}},
   {"type":"parody","kicker":"PARODY AWARDS","title":"제N회 걸림 패러디 경시대회 시상식","lead":"...","threshold":30,"categories":[
     {"name":"한시 패러디 부문","lead":"심사총평 한 줄","entries":[{"rank":"大賞","title":"...","author":"응모자 · 가명","text":"한시 원문 패러디(4행, \\n 줄바꿈)","gloss":"번역 + — 원작: 시인 「제목」","judges":[4 × {"judge":"마담 루즈|벨벳 공작|닥터 칼|새벽 두 시의 사서","say":"..."}],"likes":20-35,"comments":[2 × comment]}]},

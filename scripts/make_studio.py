@@ -40,7 +40,7 @@ rep('<div class="card">\n  <div class="card-hdr"><span class="card-title">📚 �
 UI=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'studio-ui.html'),encoding='utf-8').read()
 rep('<body>\n<div class="wrap">','<body>\n'+UI+'\n<div id="engineRoom" class="engine-room" hidden>\n<div class="wrap">')
 rep('<div class="toast" id="toast"></div>','</div><!-- /engineRoom -->\n<div class="toast" id="toast"></div>')
-rep('</head>','<link rel="stylesheet" href="assets/studio.css?v=20261217d">\n</head>')
+rep('</head>','<link rel="stylesheet" href="assets/studio.css?v=20261217e">\n</head>')
 rep('''<textarea class="seed" id="seed" placeholder="주제, 단어, 시 한 줄, 장면 묘사… 아무거나.''','''<textarea class="seed" id="seed" placeholder="이번 호 기획 씨앗 — 테마 한 줄이면 된다.''')
 s=re.sub(r'예\) 비 오는 날 척추 수술실[^"]*"','예) 장마 특집: 젖은 실크와 우산 아래의 선 / 한복×란제리 2탄: 배자와 가터 / 오피스룩 특집: 단추 아홉 개의 밤"',s,count=1)
 rep('🖼️ 제조 시작','📰 이번 호 찍기',count=0)
@@ -48,6 +48,16 @@ rep('🖼️ 제조 시작','📰 이번 호 찍기',count=0)
 rep('<label class="opt sel"><input type="radio" name="heat" value="soft" checked> 🧼 순화','<label class="opt"><input type="radio" name="heat" value="soft"> 🧼 순화')
 rep('<label class="opt"><input type="radio" name="heat" value="imply"> 🌫️ 암시','<label class="opt sel"><input type="radio" name="heat" value="imply" checked> 🌫️ 암시')
 rep("hdr['X-Title']='PicBook Maker';","hdr['X-Title']='Geollim Studio';")
-rep('</body>','<script src="assets/studio-mag.js?v=20261217d"></script>\n<script src="assets/studio-ui.js?v=20261217d"></script>\n</body>')
+
+# ── 추가 화가: RunPod Z-Image · Poe · Gemini 3.1 Flash Image + 🔞 노골 라우팅 가드 ──
+rep("  {id:'runpod',label:'🏃 RunPod (보관만 · ComfyUI 팟 미연결)',placeholder:'rpa_...'},","  {id:'runpod',label:'🏃 RunPod (서버리스 Z-Image · 성인 가능)',placeholder:'rpa_...'},\n  {id:'poe',label:'🅿️ Poe (화가 · FLUX 2·Seedream·Ideogram 등)',placeholder:'키'},")
+rep("async function genImage(eng,scene,ori,signal){\n  const o=ORI[ori]||ORI.landscape;","async function genImage(eng,scene,ori,signal){\n  if(typeof gmBare==='function'&&gmBare()&&!gmAdultOk(eng))throw new Error('🔞 노골은 NovelAI·RunPod·Venice만 — 이 화가는 건너뜀');\n  const o=ORI[ori]||ORI.landscape;")
+rep("    case 'nai45': return genNAI(scene,'nai-diffusion-4-5-full',o.nai,signal);",
+"    case 'nai45': return genNAI(scene,'nai-diffusion-4-5-full',o.nai,signal);\n    case 'rpzimage': return genRunpodZImage(scene,ori,signal);\n    case 'gemflash': return genGemini(scene.prompt_natural,'gemini-3.1-flash-image',o.gemini,signal);\n    case 'poeflux2': return genPoe(scene,'flux-2-pro',signal);\n    case 'poeseedream': return genPoe(scene,'seedream-5.0-pro',signal);\n    case 'poeideogram': return genPoe(scene,'ideogram-v3',signal);\n    case 'poeqwen': return genPoe(scene,'qwen-image-2-pro',signal);")
+rep('<div id="customEngWrap"></div>',
+'<div style="font-size:9px;font-weight:600;color:var(--dim);margin:4px 0 2px">🏃 RunPod · 🅿️ Poe · 💎 추가</div>\n    <div class="optgrid">\n      <label class="opt"><input type="checkbox" name="imgEng" value="rpzimage"> RunPod Z-Image Turbo (싸고 성인 가능)</label>\n      <label class="opt"><input type="checkbox" name="imgEng" value="gemflash"> Gemini 3.1 Flash Image</label>\n      <label class="opt"><input type="checkbox" name="imgEng" value="poeflux2"> Poe FLUX 2 Pro</label>\n      <label class="opt"><input type="checkbox" name="imgEng" value="poeseedream"> Poe Seedream 5.0 Pro</label>\n      <label class="opt"><input type="checkbox" name="imgEng" value="poeideogram"> Poe Ideogram v3</label>\n      <label class="opt"><input type="checkbox" name="imgEng" value="poeqwen"> Poe Qwen Image 2 Pro</label>\n    </div>\n    <div id="customEngWrap"></div>')
+rep("const IMG_LABELS={","const IMG_LABELS={rpzimage:'RunPod Z-Image Turbo',gemflash:'Gemini 3.1 Flash Image',poeflux2:'Poe FLUX 2 Pro',poeseedream:'Poe Seedream 5.0 Pro',poeideogram:'Poe Ideogram v3',poeqwen:'Poe Qwen Image 2 Pro',")
+rep("const LEDGER_TITLE=[","const LEDGER_TITLE=[[/\\bpoe\\b/i,'poe'],[/venice/i,'venice'],")
+rep('</body>','<script src="assets/studio-engines.js?v=20261217e"></script>\n<script src="assets/studio-mag.js?v=20261217e"></script>\n<script src="assets/studio-ui.js?v=20261217e"></script>\n</body>')
 open(dst,'w',encoding='utf-8').write(s)
 print('ok',len(s))
