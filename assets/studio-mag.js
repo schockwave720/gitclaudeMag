@@ -111,13 +111,13 @@ function magMeta(d,mode){
 }
 function magIdb(){return new Promise((res,rej)=>{const r=indexedDB.open('geollim',1);r.onupgradeneeded=()=>r.result.createObjectStore('drafts');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 async function magBlobs(d,webp){
-  const out={};for(const[s,u] of Object.entries(d.pick)){try{let b=await srcToBlob(u);if(webp)b=await magWebp(b);out[s]=b;}catch(e){console.warn('slot',s,e);}}return out;
+  const out={};let miss=0;for(const[s,u] of Object.entries(d.pick)){try{let b=await srcToBlob(u);if(!b||!b.size)throw new Error('빈 그림');if(webp)b=await magWebp(b);out[s]=b;}catch(e){console.warn('slot',s,e);miss++;if(!webp&&/^(https?:|data:)/.test(u))out[s]=u;}}if(miss)showToast(`⚠️ 그림 ${miss}장은 원본을 못 옮겼다${webp?'':' — 주소로 대신 넘긴다'}`);return out;
 }
 async function magWebp(blob){try{const bm=await createImageBitmap(blob);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);return await new Promise(r=>c.toBlob(x=>r(x||blob),'image/webp',0.9));}catch(e){return blob;}}
 async function magPreview(d){
   const meta=magMeta(d,'draft');meta._id='draft';const images=await magBlobs(d,false);
   const db=await magIdb();await new Promise((res,rej)=>{const t=db.transaction('drafts','readwrite');t.objectStore('drafts').put({meta,images,t:Date.now()},'current');t.oncomplete=res;t.onerror=()=>rej(t.error);});
-  window.open('index.html?draft=1','_blank');
+  const w=window.open('index.html?draft=1&t='+Date.now(),'_blank');if(!w)location.href='index.html?draft=1';
 }
 // 긴 본문은 md 파일로 빼서 지시문 구조(front_matter.md 등)를 지킨다
 function magFiles(d){
