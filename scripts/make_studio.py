@@ -17,7 +17,7 @@ rep('<p class="sub">씨앗 한 톨(단어·주제·사진) → 큐레이터가 �
     '<p class="sub">기획 씨앗 → 큐레이터(텍스트 AI)가 한 호 전체를 딴지·디씨풍으로 집필 + 화보 프롬프트 → 화가들이 표지 3종·룩북·화보를 찍는다 → 📖 가제본 · 📦 ZIP · 🚀 GitHub &nbsp;|&nbsp; <a href="index.html" style="color:var(--accent)">← 잡지로</a></p>')
 # GitHub 토큰 칸
 rep("  {id:'elevenlabs',label:'🔊 ElevenLabs (논평 읽어주기)',placeholder:'sk_...'},",
-    "  {id:'elevenlabs',label:'🔊 ElevenLabs (논평 읽어주기)',placeholder:'sk_...'},\n  {id:'github',label:'🐙 GitHub (걸림 편집국 🚀 직행 · contents:write 토큰)',placeholder:'github_pat_...'},")
+    "  {id:'elevenlabs',label:'🔊 ElevenLabs (논평 읽어주기)',placeholder:'sk_...'},\n  {id:'github',label:'🐙 GitHub (걸림 편집국 🚀 직행 · contents:write 토큰)',placeholder:'github_pat_...'},\n  {id:'venice',label:'🎭 Venice.ai (무검열 화가 · Lustify·Flux Uncensored)',placeholder:'키'},")
 # 큐레이터 프롬프트 → 잡지 편집장 프롬프트, 토큰·시간 넉넉히
 rep('const sys=buildCuratorPrompt();','const sys=buildMagPrompt();')
 rep("max_tokens:4000,system:sys","max_tokens:16000,system:sys")

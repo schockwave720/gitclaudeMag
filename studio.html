@@ -180,6 +180,15 @@ textarea.note{width:100%;background:var(--bg);border:1px solid var(--border);bor
     </div>
 
     <div class="gs-field">
+      <label>체형 <small>— 허벅지·골반 빈약 금지</small></label>
+      <div class="gs-seg" id="gsBody">
+        <button data-body="glam" class="on">글래머 <small>기본</small></button>
+        <button data-body="max">육감 최대</button>
+        <button data-body="slim">슬림 모델</button>
+      </div>
+    </div>
+
+    <div class="gs-field">
       <label>판형</label>
       <div class="gs-seg" id="gsOri">
         <button data-ori="auto" class="on">그림마다 자동</button>
@@ -205,7 +214,7 @@ textarea.note{width:100%;background:var(--bg);border:1px solid var(--border);bor
 
     <div class="gs-field">
       <label for="cInstr2">논평 지시 <small>— 문체·방향. 쓰면 기본 걸림체보다 이긴다</small></label>
-      <textarea id="cInstr2" class="gs-note" placeholder="예) 편집장이 독자한테 반말로 / 의학 소견서 흉내 내다 무너지게 / 마지막 줄은 디씨 베댓처럼 / 더 야하게, 그래도 옷은 입힌 채"></textarea>
+      <textarea id="cInstr2" class="gs-note" placeholder="비워 두면 기본 목소리: 비속·노골·기발·시적·쫀득, 필요하면 성적 묘사 대놓고. 여기 쓰면 그게 이긴다. 예) 편집장이 독자한테 반말로 / 의학 소견서 흉내 내다 무너지게"></textarea>
     </div>
 
     <div class="gs-field">
@@ -571,6 +580,7 @@ const API_KEYS_CONFIG=[
   {id:'krea',label:'🖍️ Krea (화가 · Krea 3) — account_id:secret',placeholder:'id:secret'},
   {id:'elevenlabs',label:'🔊 ElevenLabs (논평 읽어주기)',placeholder:'sk_...'},
   {id:'github',label:'🐙 GitHub (걸림 편집국 🚀 직행 · contents:write 토큰)',placeholder:'github_pat_...'},
+  {id:'venice',label:'🎭 Venice.ai (무검열 화가 · Lustify·Flux Uncensored)',placeholder:'키'},
   {id:'runpod',label:'🏃 RunPod (보관만 · ComfyUI 팟 미연결)',placeholder:'rpa_...'},
   {id:'jev',label:'⚖️ TypeSafe Jev (보관만)',placeholder:'apikey...'},
   {id:'nari',label:'🗣️ Nari TTS (보관만)',placeholder:'sk-...'},

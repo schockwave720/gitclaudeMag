@@ -3,12 +3,20 @@
    여기서는 그 엔진을 직접 불러 '잡지 지면'으로 깐다. 프롬프트는 화면에 안 보이고 📋 버튼으로만 복사된다. */
 'use strict';
 const GS={mode:'spread',n:2,ori:'auto',run:null,d:null,seq:0};
+// 논평 지시 칸이 비어 있을 때 쓰는 기본 목소리 — 형이 직접 적은 주문 그대로
+const GS_DEFAULT_VOICE=`비속하고 노골적이고 기발하고 시적이고 쫀득한 맛. 필요하면 성적인 묘사를 대놓고 한다. 너무 점잖으면 실패. 딴지일보처럼 근엄하게 떠들다 한 줄 밑에서 쌈마이로 꺾고, 디씨처럼 과몰입한다. 독자의 음욕을 자극하고 웃기고 다음 장을 넘기게 한다. 뻔한 말·안전한 말·설교 금지.`;
 const gs$=id=>document.getElementById(id);
 const GSLS={get(k,d){try{return JSON.parse(localStorage.getItem('gm_st_'+k))??d;}catch(e){return d;}},set(k,v){localStorage.setItem('gm_st_'+k,JSON.stringify(v));}};
 function gsEsc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function gsInline(s){return gsEsc(s).replace(/\(\(([\s\S]+?)\)\)/g,'<span class="tk">($1)</span>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');}
 function gsParas(s){return String(s||'').split(/\n{2,}|\n(?=\S)/).map(p=>p.trim()).filter(Boolean).map(p=>'<p>'+gsInline(p.replace(/^#+\s*/,''))+'</p>').join('');}
 
+// 👙 체형 — 기본이 글래머. 허벅지·골반 빈약 금지
+const GS_BODY={
+  glam:{ko:'글래머',tags:'curvy, wide hips, thick thighs, large ass, narrow waist, large breasts, hourglass figure, plump thighs',nat:'curvy hourglass figure with wide hips, thick full thighs, a round full ass, narrow waist and full bust — mature, fleshy, voluptuous adult body'},
+  max:{ko:'육감 최대',tags:'voluptuous, very wide hips, thick thighs, huge ass, gigantic breasts, plump, curvy, thighs together, thigh gap absent, soft belly',nat:'extremely voluptuous adult body: very wide hips, massive thick thighs pressing together, huge round ass, heavy breasts, soft fleshy curves everywhere'},
+  slim:{ko:'슬림 모델',tags:'slender, long legs, toned, small waist, medium breasts, perky ass',nat:'tall slender adult model body with long legs, toned thighs, tight waist and a perky ass'}
+};
 // 🔥 수위 — 순화 금지. 진하게(기본)는 속옷 입힌 채 끝까지, 노골은 상반신 노출까지
 function gsHeat(){
   const bare=GS.heat==='bare';
@@ -16,16 +24,24 @@ function gsHeat(){
     concept:`MISSION: this magazine is chosen ONLY if it arouses. Every page must turn the reader on, make them laugh, and make them turn the page — 노골적, 패러디, 음욕 유발, 꼴림. Never tone the owner down: take every instruction at FULL strength, then push one notch further toward what the reader secretly hoped for. Timid, tasteful, euphemistic or "artistic" softening is a FAILURE. If unsure, go hotter.
 ${bare?'LEVEL 노골: lingerie falling off, topless, bare breasts and nipples, nude from behind, sheer fabric clinging to a bare body are ALLOWED and expected whenever the topic leans that way.':'LEVEL 진하게: everyone keeps lingerie / clothing on, at maximum heat — micro lingerie, sheer and wet see-through fabric, slipping straps, cleavage, underboob, ass and thigh focus, garter tension, bent-over and arched-back poses, legs apart in lingerie, bedroom eyes, lip bite, fingers hooked in straps and waistbands, from-below and from-behind angles.'}`,
     rule:`No exposed genitals and no depicted intercourse or sex act in IMAGES.${bare?' Bare breasts, nipples and nude backs are allowed.':' No visible nipples in images.'} Text may be openly sexual (see KOREAN TEXT).`,
-    text:`- EXPLICIT TEXT IS WANTED: describe bodies with appetite and plain words (가슴, 엉덩이, 허벅지, 골반, 젖꼭지 윤곽…), desire, arousal, heat, wetness, what the reader wants to do — dirty puns, sexual innuendo, 음담패설 parody, 야한 비유. Take it right up to the brink and cut on the most frustrating line; no graphic play-by-play of intercourse itself.
-- No moral hedging, no "아름다움", "예술적", "건강한 관능" filler. 꼴림 first, 웃음 second, 품격은 개나 줘라 — while keeping the 딴지 mock-solemn → 쌈마이 collapse.`,
+    text:`- VOICE — 비속하고 노골적이고 기발하고 시적이고 쫀득하게. 점잖으면 실패다. Mix gutter slang with a poet's metaphor in the same breath; every paragraph needs one image the reader can't unsee and one line that makes them snort.
+- EXPLICIT IS WANTED when it serves the heat: name body parts plainly (가슴, 젖꼭지, 엉덩이, 허벅지 안쪽, 골반, 사타구니 그늘…), say what the reader wants to do with them, describe arousal, heat, wetness, breath, the sound of fabric giving way. Dirty puns, 음담패설 parody, 야한 비유 everywhere. Take it right to the brink and cut on the most frustrating line.
+- 쫀득함 = rhythm: short punch sentences, then one long sticky sentence that coils around a body part, then a ((츳코미)) that breaks it. Concrete sensory detail beats abstraction every time.
+- BANNED words/moves: "아름다움", "예술적", "건강한 관능", "우아한", "매혹적인 자태", generic praise, moralizing, safety hedges, explaining the joke.
+- TONE SAMPLES (imitate the voltage, do NOT copy):
+  · 본지 패션부는 엄숙히 측정했다. 이 허벅지 사이 간격, 정확히 0.0mm. 지나가던 바람도 무릎 꿇고 기어서 통과했다.
+  · 레이스는 가리라고 만든 게 아니다. 보여 주기 직전에 멈추라고 만든 고문 도구다. 그리고 우리는 그 고문을 사랑한다.
+  · 젖은 블라우스가 등에 쩍 들러붙는 소리. 찰싹. 그건 천이 아니라 독자의 이성이 바닥에 떨어지는 소리다.
+  · 골반이 이 정도면 지도에 등고선으로 그려야 한다. 편집장은 그 능선을 혀로 등반하겠다고 썼다가 교정부에 맞았다. ((교정부도 동의함))`,
     neg:(bare?'':'nude, nipples, ')+'pussy, penis, sex, cum, loli, shota, child, school uniform, text, watermark, logo, signature, bad anatomy, bad hands, extra fingers',
+    body:GS_BODY[GS.body||'glam'],
     tags:bare?'seductive, sensual, nsfw, topless or partially nude when fitting':'seductive, sexy, cleavage, ass focus, thighs, see-through, wet clothes, strap slip, bedroom eyes'
   };
 }
 /* ── 프롬프트: 판 짜기에 따라 갈린다 ── */
 function buildMagPrompt(){return GS.mode==='issue'?buildIssuePrompt():buildSpreadPrompt(GS.n);}
 function buildSpreadPrompt(n){
-  const instr=gs$('cInstr2').value.trim();const styleText=gs$('styleText2').value.trim();
+  const instr=gs$('cInstr2').value.trim()||GS_DEFAULT_VOICE;const styleText=gs$('styleText2').value.trim();
   const models=(gs$('magModels')?.value||'').trim();
   const forced=GS.ori!=='auto'?GS.ori:'';
   const slots=Array.from({length:n},(_,i)=>'page_'+(i+1));const H=gsHeat();
@@ -40,6 +56,7 @@ HARD RULES (only these limit you):
 1. Everyone is fictional and an adult aged 21+ (state the age in prompts; mature adult bodies). No real people or celebrity look-alikes, no minors, no school uniforms, no childlike bodies — absolute.
 2. ${H.rule}
 3. No real brands sold, no payment. The magazine name (GEOLLIM / 걸림 잡지) never appears on these interior pages or inside images.
+BODY (every adult woman / trans woman / feminized model unless the topic or owner says otherwise): ${H.body.nat}. In prompt_tags ALWAYS include: ${H.body.tags}. In prompt_natural ALWAYS describe it. Skinny hips and thin thighs are a defect — never draw them (except '슬림' setting).
 READERSHIP: women, bi, gay, trans, crossdressers too — vary models accordingly unless the topic fixes them.${models?`\nOWNER'S MODEL DIRECTIONS: ${models}`:''}
 
 KOREAN TEXT — 걸림 house style (unless the owner's direction says otherwise):
@@ -53,7 +70,7 @@ PICTURE per page:
 - "orientation": ${forced?`always "${forced}" (owner forced it).`:'choose per composition — "portrait" for full-body fashion, "landscape" for wide scenes, rooms, two people or environment, "square" for close-ups and details. Mix them when the sequence benefits.'}
 - prompt_tags (NovelAI V5 — the default painter, so make this the strongest): start "very aesthetic, best quality, absurdres, no text", then count/subject tags (1girl / 1boy / mature female / adult…), then garment tags, the hottest pose and camera angle the topic allows, heat tags (${H.tags}), lighting, setting, then style${styleText?` — OWNER'S STYLE: ${styleText} (copy NAI artist tags verbatim at the very front)`:' (fashion editorial photography or refined illustration that suits the topic)'}. Emphasis only as 1.2::tag::.
 - prompt_natural: 60-120 English words for GPT Image / Gemini / Grok / others: subject → garment → pose → setting → light → lens → mood.${styleText?` Honor the owner's style: ${styleText}.`:''}
-- negative: "${H.neg}".
+- negative: "${H.neg}${GS.body==='slim'?'':', skinny, thin thighs, narrow hips, flat ass, thigh gap'}".
 - No text, letters or logos inside the image.
 
 OUTPUT: valid JSON only, no markdown fences:
@@ -86,6 +103,22 @@ function gsFeatureIssue(plan){
 }
 
 /* ── 화면 준비 ── */
+// 검열 덜한 화가 프리셋. Civitai 번호는 첫 사용 때 AIR 주소로 자동 변환된다. 지우면 다시 안 붙인다
+const GS_PRESETS=[
+  {id:'gm_pony6',kind:'civitai',model:'257749',keyId:'civitai',dialect:'tags',label:'🔞 Civitai Pony Diffusion V6 XL (애니·무검열)'},
+  {id:'gm_wai',kind:'civitai',model:'827184',keyId:'civitai',dialect:'tags',label:'🔞 Civitai WAI-NSFW Illustrious (애니·육감)'},
+  {id:'gm_cyberpony',kind:'civitai',model:'443821',keyId:'civitai',dialect:'tags',label:'🔞 Civitai CyberRealistic Pony (실사·무검열)'},
+  {id:'gm_lustify',kind:'civitai',model:'573152',keyId:'civitai',dialect:'natural',label:'🔞 Civitai Lustify SDXL (실사 화보)'},
+  {id:'gm_jugg',kind:'civitai',model:'133005',keyId:'civitai',dialect:'natural',label:'Civitai Juggernaut XL (실사 범용)'},
+  {id:'gm_venice_lustify',kind:'compat',base:'https://api.venice.ai/api/v1',model:'lustify-sdxl',keyId:'venice',dialect:'natural',label:'🔞 Venice Lustify SDXL (무검열 API)'},
+  {id:'gm_venice_flux',kind:'compat',base:'https://api.venice.ai/api/v1',model:'flux-dev-uncensored',keyId:'venice',dialect:'natural',label:'🔞 Venice Flux Dev Uncensored'}
+];
+function gsPresets(){
+  if(typeof xEngs!=='function'||typeof XENG_KEY==='undefined')return;
+  const have=xEngs(),seen=new Set(GSLS.get('presetsSeen',[]));let add=0;
+  GS_PRESETS.forEach(p=>{if(seen.has(p.id))return;seen.add(p.id);if(!have.find(x=>x.id===p.id)){have.push({...p});add++;}});
+  GSLS.set('presetsSeen',[...seen]);if(add){localStorage.setItem(XENG_KEY,JSON.stringify(have));xEngRender();}
+}
 function gsEngKey(v){if(/^nai/.test(v))return 'novelai';if(/^nanobana/.test(v))return 'gemini';if(/^gpt/.test(v))return 'openai';if(/^grok/.test(v))return 'xai';if(/^civ/.test(v))return 'civitai';if(v==='krea3')return 'krea';const x=(typeof xEngs==='function'?xEngs():[]).find(y=>y.id===v);return x?.keyId||'';}
 function gsEngines(){
   const box=gs$('gsEngines');box.replaceChildren();const want=new Set(GSLS.get('engines',['nai']));let last='';
@@ -122,6 +155,8 @@ function gsInit(){
   const m=GSLS.get('mode',{mode:'spread',n:2});GS.mode=m.mode;GS.n=m.n||2;
   gs$('gsMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mode===GS.mode&&(GS.mode==='issue'||+b.dataset.n===GS.n)));
   gsSeg('gsMode',d=>{GS.mode=d.mode;GS.n=+(d.n||2);GSLS.set('mode',{mode:GS.mode,n:GS.n});if(GS.mode==='issue')gs$('gsIssueOpts').open=true;});
+  GS.body=GSLS.get('body','glam');gs$('gsBody').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.body===GS.body));
+  gsSeg('gsBody',d=>{GS.body=d.body;GSLS.set('body',GS.body);});
   GS.heat=GSLS.get('heat','hot');gs$('gsHeat').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.heat===GS.heat));
   gsSeg('gsHeat',d=>{GS.heat=d.heat;GSLS.set('heat',GS.heat);});
   GS.ori=GSLS.get('ori','auto');gs$('gsOri').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ori===GS.ori));
@@ -131,6 +166,7 @@ function gsInit(){
   gs$('gsGo').onclick=()=>GS.run?gsStop():gsRun();
   gs$('gsView').onclick=e=>{if(GS.d&&Object.keys(GS.d.pick).length){e.preventDefault();magPreview(GS.d).catch(er=>showToast('❌ '+er.message));}};
   {const e=gs$('gsLikeCnt');if(e)e.onclick=()=>{if(GSLS.get('likes',[]).length&&confirm('❤️ 취향 기록을 비운다?')){GSLS.set('likes',[]);gsLikeCnt();}};gsLikeCnt();}
+  gsPresets();
   gsEngines();gsCurators();gsVaultBadge();setInterval(gsVaultBadge,3000);
   const an=gs$('naiAnlas');if(an){const cp=()=>{gs$('gsAnlas').textContent=an.textContent?'⚓ Anlas '+an.textContent:'';};cp();new MutationObserver(cp).observe(an,{childList:true,characterData:true,subtree:true});}
   // 엔진실에서 화가·큐레이터를 붙이면 칩도 따라온다
