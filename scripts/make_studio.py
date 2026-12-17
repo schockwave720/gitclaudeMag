@@ -40,7 +40,7 @@ rep('<div class="card">\n  <div class="card-hdr"><span class="card-title">📚 �
 UI=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'studio-ui.html'),encoding='utf-8').read()
 rep('<body>\n<div class="wrap">','<body>\n'+UI+'\n<div id="engineRoom" class="engine-room" hidden>\n<div class="wrap">')
 rep('<div class="toast" id="toast"></div>','</div><!-- /engineRoom -->\n<div class="toast" id="toast"></div>')
-rep('</head>','<link rel="stylesheet" href="assets/studio.css?v=20261217g">\n</head>')
+rep('</head>','<link rel="stylesheet" href="assets/studio.css?v=20261217h">\n</head>')
 rep('''<textarea class="seed" id="seed" placeholder="주제, 단어, 시 한 줄, 장면 묘사… 아무거나.''','''<textarea class="seed" id="seed" placeholder="이번 호 기획 씨앗 — 테마 한 줄이면 된다.''')
 s=re.sub(r'예\) 비 오는 날 척추 수술실[^"]*"','예) 장마 특집: 젖은 실크와 우산 아래의 선 / 한복×란제리 2탄: 배자와 가터 / 오피스룩 특집: 단추 아홉 개의 밤"',s,count=1)
 rep('🖼️ 제조 시작','📰 이번 호 찍기',count=0)
@@ -69,6 +69,13 @@ rep("if(useImg)messages.push({role:'user',content:[{type:'image_url',image_url:{
 # Civitai 모델 번호 → AIR: 성인 모델은 비로그인 조회에 안 잡힌다 → 키 실어 조회, air 필드 없으면 버전으로 조립
 rep("const [mid,vid]=air.split('@');const mr=await fetchWithTimeout(vid?`https://civitai.com/api/v1/model-versions/${vid}`:`https://civitai.com/api/v1/models/${mid}`,{},20000,signal);const md=await mr.json();\n      const ver=vid?md:(md.modelVersions||[])[0];air=ver?.air;if(!air)throw new Error('Civitai: 이 모델의 AIR 주소를 못 찾았다');",
 "const [mid,vid]=air.split('@');const CH={headers:{Authorization:'Bearer '+key}};let md={};\n      try{const mr=await fetchWithTimeout(vid?`https://civitai.com/api/v1/model-versions/${vid}`:`https://civitai.com/api/v1/models/${mid}?nsfw=true`,CH,20000,signal);md=await mr.json();}catch(e){if(signal?.aborted)throw e;}\n      const ver=vid?md:(md.modelVersions||[])[0];air=ver?.air||gmCivAir(mid,ver,x);if(!air)throw new Error('Civitai: 모델 '+mid+' 조회 실패'+(md.error?' ('+(md.error.message||md.error)+')':'')+' — Civitai 키 확인, 또는 모델 페이지 링크(…@버전번호)로 다시 붙여라');")
-rep('</body>','<script src="assets/studio-engines.js?v=20261217g"></script>\n<script src="assets/studio-mag.js?v=20261217g"></script>\n<script src="assets/studio-ui.js?v=20261217g"></script>\n<script src="assets/studio-mat.js?v=20261217g"></script>\n</body>')
+
+# 🔗 Civitai 링크 화가: LoRA 얹기 · 트리거 단어 · Flux 바탕
+rep("const prompt=(x.dialect==='tags'?scene.prompt_tags:scene.prompt_natural)||scene.prompt_natural||scene.prompt_tags,neg=scene.negative||'';",
+"const prompt=(x.trigger?x.trigger+', ':'')+((x.dialect==='tags'?scene.prompt_tags:scene.prompt_natural)||scene.prompt_natural||scene.prompt_tags),neg=scene.negative||'';")
+rep("...(mdl?{model:mdl}:{}),","...(mdl?{model:mdl}:{}),...(x.loras?{loras:x.loras}:{}),")
+rep("input:{engine:'sdcpp',ecosystem:eco,operation:'createImage',model:air,prompt:prompt.slice(0,3000),negativePrompt:neg||'worst quality, low quality, blurry',width:w,height:h,cfgScale:6,steps:28}",
+"input:{engine:'sdcpp',ecosystem:eco,operation:'createImage',...(eco==='flux1'?{diffuserModel:air,prompt:prompt.slice(0,1000),cfgScale:3.5}:{model:air,prompt:prompt.slice(0,3000),cfgScale:6}),negativePrompt:neg||'worst quality, low quality, blurry',width:w,height:h,steps:28,...(x.loras?{loras:x.loras}:{})}")
+rep('</body>','<script src="assets/studio-engines.js?v=20261217h"></script>\n<script src="assets/studio-mag.js?v=20261217h"></script>\n<script src="assets/studio-ui.js?v=20261217h"></script>\n<script src="assets/studio-mat.js?v=20261217h"></script>\n<script src="assets/studio-link.js?v=20261217h"></script>\n</body>')
 open(dst,'w',encoding='utf-8').write(s)
 print('ok',len(s))

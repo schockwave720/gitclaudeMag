@@ -115,3 +115,10 @@ body.gs-bare .gs-chip[data-adult="0"]{opacity:.35;text-decoration:line-through}
 .gs-matc.txt{padding:5px 26px 5px 8px;max-width:260px}.gs-matc.txt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gs-matc.txt small{color:#9a9087}
 .gs-matc button{position:absolute;right:2px;top:2px;background:rgba(0,0,0,.75);color:#fff;border:0;border-radius:3px;font-size:10px;cursor:pointer;padding:1px 4px}
 .gs-mathint{font-size:11.5px;color:#c9a46a;margin-top:6px}.gs-mathint:empty{display:none}
+
+/* 편집장 둘 — 판 나란히 */
+.gs-run+.gs-run{margin-top:34px;padding-top:22px;border-top:2px solid #6e1028}
+.gs-runhd{font-size:13px;color:#c9a46a;margin:0 0 10px;letter-spacing:.04em}.gs-runhd b{display:inline-block;background:#6e1028;color:#fff;border-radius:3px;padding:0 7px;margin-right:6px}
+.gs-runwait{color:#9a9087;padding:30px 0;text-align:center}
+
+.gs-civ{margin-top:8px;border-top:1px dashed #3a2a30;padding-top:8px}.gs-civ #gsCivIn{flex:1;min-width:0}.gs-civst{color:#9a9087;font-size:11.5px}

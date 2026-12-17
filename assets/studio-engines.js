@@ -43,7 +43,7 @@ async function genPoe(scene,model,signal){
 }
 // 🔞 노골(상반신 노출)일 때는 성인 가능 화가로만 보낸다. 나머지는 그 카드만 건너뜀
 const GM_ADULT_OK=new Set(['nai','nai5c','nai45','rpzimage','gm_venice_lustify','gm_venice_flux']);
-function gmAdultOk(eng){if(GM_ADULT_OK.has(eng))return true;const x=(typeof xEngs==='function'?xEngs():[]).find(y=>y.id===eng);return !!(x&&x.kind==='nai');}
+function gmAdultOk(eng){if(GM_ADULT_OK.has(eng))return true;const x=(typeof xEngs==='function'?xEngs():[]).find(y=>y.id===eng);return !!(x&&(x.kind==='nai'||x.kind==='civitai'));}
 function gmBare(){return typeof GS!=='undefined'&&GS.heat==='bare';}
 
 /* Civitai AIR 조립: 공개 API가 air 필드를 안 주거나 성인 모델을 숨길 때.
