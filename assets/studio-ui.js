@@ -39,7 +39,7 @@ ${bare?'LEVEL 노골: lingerie falling off, topless, bare breasts and nipples, n
   };
 }
 /* ── 프롬프트: 판 짜기에 따라 갈린다 ── */
-function buildMagPrompt(){return GS.mode==='issue'?buildIssuePrompt():buildSpreadPrompt(GS.n);}
+function buildMagPrompt(){return GS.mode==='issue'?buildIssuePrompt():buildSpreadPrompt(typeof gsMatN==='function'?gsMatN():GS.n);}
 function buildSpreadPrompt(n){
   const instr=gs$('cInstr2').value.trim()||GS_DEFAULT_VOICE;const styleText=gs$('styleText2').value.trim();
   const models='';
@@ -47,7 +47,7 @@ function buildSpreadPrompt(n){
   const slots=Array.from({length:n},(_,i)=>'page_'+(i+1));const H=gsHeat();
   return `You are the editor-in-chief AND art director of GEOLLIM MAGAZINE (걸림 잡지), a 21+ adult fashion & parody web magazine. Make ${n} magazine page${n>1?'s':''} — each one a full-bleed picture with its own Korean commentary — from the owner's TOPIC.
 ${instr?`=== OWNER'S COMMENTARY DIRECTION (ABSOLUTE PRIORITY — apply at full strength, never soften, exceed it toward the reader's expectation; overrides the house style; only the HARD RULES beat it) ===\n${instr}\n=== END ===\n`:''}
-${gsLikeBlock()}THE TOPIC IS LAW: every page must visibly and unmistakably embody the owner's TOPIC — its subject, people, garments, setting, props, time of day and mood, as literally as the words allow. Do not drift into generic lingerie shots; if the topic names a place, an outfit, a gesture or a feeling, it is in the picture AND in the headline. ${n>1?`The ${n} pages form a sequence (e.g. wide → close, before → after, two moods of one scene). Keep the same model(s): write a compact "character_sheet" (fictional adult, age, hair, body, outfit) and repeat it verbatim inside every page's prompts.`:''}
+${typeof gsMatBlock==='function'?gsMatBlock(true):''}${gsLikeBlock()}THE TOPIC IS LAW: every page must visibly and unmistakably embody the owner's TOPIC — its subject, people, garments, setting, props, time of day and mood, as literally as the words allow. Do not drift into generic lingerie shots; if the topic names a place, an outfit, a gesture or a feeling, it is in the picture AND in the headline. ${n>1?`The ${n} pages form a sequence (e.g. wide → close, before → after, two moods of one scene). Keep the same model(s): write a compact "character_sheet" (fictional adult, age, hair, body, outfit) and repeat it verbatim inside every page's prompts.`:''}
 
 CONCEPT: "옷 위에서 시작해 선에서 끝나는 음란." — and the line ends somewhere filthy.
 ${H.concept}
@@ -181,10 +181,14 @@ function gsInit(){
 function gsStop(){if(GS.run)GS.run.abort.abort(new DOMException('stop','AbortError'));}
 function gsBusy(on,label){const b=gs$('gsGo');b.classList.toggle('stop',on);b.textContent=on?(label||'⏹ 멈춤'):'📰 찍는다';}
 async function gsRun(){
-  const seed=gs$('seed2').value.trim();if(!seed){showToast('⚠️ 주제부터 던져라');gs$('seed2').focus();return;}
+  const hasMat=typeof gsMatHas==='function'&&gsMatHas();
+  let seed=gs$('seed2').value.trim();if(!seed&&!hasMat){showToast('⚠️ 주제부터 던지거나 📎 재료를 올려라');gs$('seed2').focus();return;}
+  if(!seed)seed='(주제 없음 — 올린 재료가 곧 주제다. 재료에서 가장 꼴리는 각도를 네가 잡아라.)';
+  const upImgs=GS.mode!=='issue'&&hasMat?GS.mat.imgs.slice():[];
   const cur=gsCurator();if(!cur){showToast('⚠️ 편집장(글 AI)을 골라라 — ⚙️ 엔진실에서 키부터');return;}
   const engines=[...document.querySelectorAll('#engineRoom input[name="imgEng"]:checked')].map(c=>c.value);
-  if(!engines.length){showToast('⚠️ 화가를 하나는 골라라');return;}
+  if(!engines.length&&!(hasMat&&GS.mat.imgs.length)){showToast('⚠️ 화가를 하나는 골라라');return;}
+  if(hasMat&&GS.mat.imgs.length&&!(cur.model.vision||cur.prov.vision))showToast('⚠️ 이 편집장은 그림을 못 본다 — Gemini·Claude·OpenAI로 바꿔야 그림 보고 논평한다');
   if(typeof vaultEnsure==='function'&&!await vaultEnsure('찍으려면 키 금고를 열어라'))showToast('🔒 금고 잠김 — 평문 키만 쓴다');
   gsVaultBadge();
   const abort=new AbortController();const run={abort,id:++GS.seq};GS.run=run;const signal=abort.signal;
@@ -205,7 +209,12 @@ async function gsRun(){
   const count=parseInt(gs$('gsCount').value)||1;
   const jobs=[];
   (plan.scenes||[]).forEach((sc,i)=>{if(!sc.slot)sc.slot=(GS.mode==='issue'?'slot_':'page_')+(i+1);
-    const pg=gsPage(out,d,sc,i);engines.forEach(eng=>{for(let k=0;k<count;k++){total++;jobs.push(gsShoot(d,sc,eng,pg,signal).finally(tick));}});});
+    const up=upImgs[i];
+    if(up&&up.w&&!(GS.ori!=='auto')){const r=up.w/up.h;sc.orientation=r>1.15?'landscape':r<0.87?'portrait':'square';}
+    const pg=gsPage(out,d,sc,i);
+    if(up){d.cands[sc.slot]=[up.url];pg.engOf[up.url]='upload';d.pick[sc.slot]=up.url;pg.show(up.url);
+      if(typeof LIGHT!=='undefined')LIGHT.push({src:up.url,fname:safeName('geollim_'+sc.slot+'_upload')});return;}
+    engines.forEach(eng=>{for(let k=0;k<count;k++){total++;jobs.push(gsShoot(d,sc,eng,pg,signal).finally(tick));}});});
   gsBusy(true,'📸 화가 작업 중… (⏹ 멈춤)');
   await Promise.allSettled(jobs);
   if(GS.run!==run)return;GS.run=null;gsBusy(false);prog.style.width='100%';
@@ -230,7 +239,7 @@ function gsPage(out,d,sc,i){
   const tools=document.createElement('div');tools.className='tools';
   const tb=(t,tip,fn)=>{const b=document.createElement('button');b.textContent=t;b.title=tip;b.onclick=e=>{e.stopPropagation();fn();};tools.appendChild(b);};
   tb('💾 저장','이 그림 저장 (엔진실의 저장 대상: 다운로드·폴더·Drive)',()=>{const u=d.pick[sc.slot];if(!u)return showToast('아직 그림이 없다');saveImage(u,safeName(`geollim_${d.plan.title||'feature'}_${sc.slot}`));});
-  tb('🔄 다시','이 그림 재생성 — 같은 화가로 한 장 더, 바로 교체',()=>{const eng=pg.engOf[d.pick[sc.slot]]||GSLS.get('engines',['nai'])[0];gsShoot(d,sc,eng,pg,null,true);});
+  tb('🔄 다시','이 그림 재생성 — 같은 화가로 한 장 더, 바로 교체',()=>{let eng=pg.engOf[d.pick[sc.slot]];if(!eng||eng==='upload')eng=([...document.querySelectorAll('#engineRoom input[name="imgEng"]:checked')][0]||{}).value||'nai';gsShoot(d,sc,eng,pg,null,true);});
   tb('❤️ 좋아','이 그림 좋아 — 이 형태·화풍을 다음 판부터 점점 더 반영',()=>{const u=d.pick[sc.slot];if(!u)return showToast('아직 그림이 없다');gsLike(d,sc,pg.engOf[u]||'nai');});
   tb('📋 프롬프트','이 그림 프롬프트 복사',()=>{const eng=pg.engOf[d.pick[sc.slot]]||'nai';const nai=/^nai|civanima/.test(eng);const t=(d.plan.character_sheet&&!nai?d.plan.character_sheet+'\n':'')+(nai?sc.prompt_tags+(sc.negative?'\n\nNegative: '+sc.negative:''):sc.prompt_natural);navigator.clipboard.writeText(t||'').then(()=>showToast('📋 프롬프트 복사됨'));});
   pic.appendChild(tools);
