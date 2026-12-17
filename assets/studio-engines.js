@@ -19,13 +19,18 @@ async function genRunpodZImage(scene,ori,signal){
     "8":{class_type:"KSampler",inputs:{model:["4",0],positive:["5",0],negative:["6",0],latent_image:["7",0],seed,steps:8,cfg:1,sampler_name:"res_multistep",scheduler:"simple",denoise:1}},
     "9":{class_type:"VAEDecode",inputs:{samples:["8",0],vae:["3",0]}},
     "10":{class_type:"SaveImage",inputs:{images:["9",0],filename_prefix:"geollim"}}};
-  const base='https://api.runpod.ai/v2/'+EP;
+  return rpRun(EP,workflow,key,signal);
+}
+
+/* RunPod 서버리스 공통: 작업 던지고 4초마다 확인, 10분 넘으면 취소 */
+async function rpRun(EP,workflow,key,signal){
+  const H={'Content-Type':'application/json',Authorization:'Bearer '+key},base='https://api.runpod.ai/v2/'+EP;
   let st=await xJSON(await xFetch(base+'/run',{method:'POST',headers:H,body:JSON.stringify({input:{workflow}})},'RunPod',signal),'RunPod');
   const id=st.id;if(!id)throw new Error('RunPod: 작업 id 없음');
   const t0=Date.now();
   while(!['COMPLETED','FAILED','CANCELLED','TIMED_OUT'].includes(st.status)){
     if(signal?.aborted){fetch(base+'/cancel/'+id,{method:'POST',headers:H}).catch(()=>{});throw new Error('취소됨');}
-    if(Date.now()-t0>10*60*1000){fetch(base+'/cancel/'+id,{method:'POST',headers:H}).catch(()=>{});throw new Error('RunPod: 10분 초과');}
+    if(Date.now()-t0>10*60*1000){fetch(base+'/cancel/'+id,{method:'POST',headers:H}).catch(()=>{});throw new Error('RunPod: 10분 초과 (콜드스타트+큰 모델 로드)');}
     await new Promise(r=>setTimeout(r,4000));
     st=await xJSON(await xFetch(base+'/status/'+id,{headers:{Authorization:'Bearer '+key}},'RunPod',signal),'RunPod');
   }
@@ -33,6 +38,29 @@ async function genRunpodZImage(scene,ori,signal){
   const im=st.output?.images?.[0];if(!im?.data)throw new Error('RunPod: 이미지 없음');
   return 'data:image/png;base64,'+im.data.replace(/^data:[^,]+,/,'');
 }
+
+/* RunPod 볼륨 화가 4종 — 엔드포인트 gm0bxfxd4tm84l (볼륨 painter-models 마운트, 워커 1대라 여럿 고르면 줄 선다)
+   SemiRealMM은 태그 프롬프트, MOSS 3종(PrimeLust·Yogi·Dirty-Moss)은 자연어. */
+const RP_VOL_EP='gm0bxfxd4tm84l';
+const RP_VOL_DEF={rpsemireal:{steps:28,cfg:5.5},rpprimelust:{steps:25,cfg:3.5},rpyogi:{steps:25,cfg:3.5},rpdirtymoss:{steps:25,cfg:2.5,detailer:0.8}};
+const RP_NEG_MIN='child, loli, teen, underage, lowres, bad anatomy, bad hands, worst quality, jpeg artifacts, watermark, text, signature';
+function rpVolCfg(){try{return JSON.parse(localStorage.getItem('gm_rp_cfg')||'{}')||{};}catch(e){return {};}}
+async function genRunpodVol(modelId,scene,ori,signal){
+  const key=getKey('runpod');if(!key)throw new Error('RunPod 키 필요 — ⚙️ 엔진실 🔑 칸');
+  if(typeof RP_VOL_WF==='undefined'||!RP_VOL_WF[modelId])throw new Error('RunPod 볼륨: 워크플로 없음 ('+modelId+')');
+  const wf=JSON.parse(JSON.stringify(RP_VOL_WF[modelId])),def=RP_VOL_DEF[modelId]||{},c=rpVolCfg();
+  const [w,h]=ori==='portrait'?[832,1216]:ori==='square'?[1024,1024]:[1216,832];
+  wf['7'].inputs.width=w;wf['7'].inputs.height=h;
+  const nat=scene.prompt_natural||scene.prompt_tags||'',tags=scene.prompt_tags||nat;
+  wf['5'].inputs.text=modelId==='rpsemireal'?('masterpiece, best quality, '+tags):(nat+' No text, no watermark.');
+  if(wf['6'])wf['6'].inputs.text=RP_NEG_MIN+(scene.negative?', '+scene.negative:'');
+  const steps=+c.steps||def.steps,cfg=+c.cfg||def.cfg;
+  wf['8'].inputs.steps=Math.max(10,Math.min(40,steps));wf['8'].inputs.cfg=Math.max(1,Math.min(9,cfg));
+  wf['8'].inputs.seed=Math.floor(Math.random()*2**31);
+  if(wf.lora){const d=c.detailer===''||c.detailer==null?def.detailer:+c.detailer;wf.lora.inputs.strength_model=Math.max(0,Math.min(1,isNaN(d)?0.8:d));}
+  return rpRun(RP_VOL_EP,wf,key,signal);
+}
+
 // Poe — 채팅 응답 속 그림 주소를 뽑는다. SFW 전용
 async function genPoe(scene,model,signal){
   const key=getKey('poe');if(!key)throw new Error('Poe 키 필요 — ⚙️ 엔진실 🔑 칸');
@@ -42,9 +70,9 @@ async function genPoe(scene,model,signal){
   const u=findImg(d)||(m&&(m[1]||m[3]||m[2]));if(!u)throw new Error('Poe: 응답에 그림이 없다 '+txt.slice(0,100));return u;
 }
 // 🔞 노골(상반신 노출)일 때는 성인 가능 화가로만 보낸다. 나머지는 그 카드만 건너뜀
-const GM_ADULT_OK=new Set(['nai','nai5c','nai45','rpzimage','gm_venice_lustify','gm_venice_flux']);
-function gmAdultOk(eng){if(GM_ADULT_OK.has(eng))return true;const x=(typeof xEngs==='function'?xEngs():[]).find(y=>y.id===eng);return !!(x&&(x.kind==='nai'||x.kind==='civitai'));}
-function gmBare(){return typeof GS!=='undefined'&&GS.heat==='bare';}
+const GM_ADULT_OK=new Set(['nai','nai5c','nai45','nai45c','rpzimage','rpsemireal','rpprimelust','rpyogi','rpdirtymoss']); // 성인 = NovelAI·RunPod만
+function gmAdultOk(eng){if(GM_ADULT_OK.has(eng))return true;const x=(typeof xEngs==='function'?xEngs():[]).find(y=>y.id===eng);return !!(x&&x.kind==='nai');}
+function gmBare(){return (typeof GS!=='undefined'&&GS.heat==='bare')||(typeof heatMode==='function'&&heatMode()==='raw');} // 편집국 🔥🔥🔥 노골 또는 화가 카드 🔞 노골
 
 /* Civitai AIR 조립: 공개 API가 air 필드를 안 주거나 성인 모델을 숨길 때.
    번호만 아는 프리셋은 검증된 버전 번호로 바로 간다. */

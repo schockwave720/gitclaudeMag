@@ -119,7 +119,7 @@ function gsPresets(){
   GS_PRESETS.forEach(p=>{if(seen.has(p.id))return;seen.add(p.id);if(!have.find(x=>x.id===p.id)){have.push({...p});add++;}});
   GSLS.set('presetsSeen',[...seen]);if(add){localStorage.setItem(XENG_KEY,JSON.stringify(have));xEngRender();}
 }
-function gsEngKey(v){if(v==='rpzimage')return 'runpod';if(/^poe/.test(v))return 'poe';if(v==='gemflash')return 'gemini';if(/^gm_venice/.test(v))return 'venice';if(/^nai/.test(v))return 'novelai';if(/^nanobana/.test(v))return 'gemini';if(/^gpt/.test(v))return 'openai';if(/^grok/.test(v))return 'xai';if(/^civ/.test(v))return 'civitai';if(v==='krea3')return 'krea';const x=(typeof xEngs==='function'?xEngs():[]).find(y=>y.id===v);return x?.keyId||'';}
+function gsEngKey(v){if(/^rp/.test(v))return 'runpod';if(/^poe/.test(v))return 'poe';if(v==='gemflash')return 'gemini';if(/^gm_venice/.test(v))return 'venice';if(/^nai/.test(v))return 'novelai';if(/^nanobana/.test(v))return 'gemini';if(/^gpt/.test(v))return 'openai';if(/^grok/.test(v))return 'xai';if(/^civ/.test(v))return 'civitai';if(v==='krea3')return 'krea';const x=(typeof xEngs==='function'?xEngs():[]).find(y=>y.id===v);return x?.keyId||'';}
 function gsEngines(){
   const box=gs$('gsEngines');box.replaceChildren();const want=new Set(GSLS.get('engines',['nai']));let last='';
   document.querySelectorAll('#engineRoom input[name="imgEng"]').forEach(inp=>{
@@ -156,7 +156,8 @@ function gsInit(){
   link('seed2','seed','seed');link('cInstr2','cInstr','instr');link('styleText2','styleText','style');
   // 호수는 발행된 호 다음 번호로 자동
   fetch('content/issues.json',{cache:'no-cache'}).then(r=>r.json()).then(a=>{const n=Math.max(0,...(Array.isArray(a)?a:[]).map(x=>parseInt(String(x.id).replace(/\D/g,''))||0))+1;gs$('magNo').value=String(n);}).catch(()=>{});
-  {const h=document.querySelector('#engineRoom input[name="heat"][value="raw"]');if(h)h.checked=true;}
+  {const h=document.querySelector('#engineRoom input[name="heat"][value="imply"]');if(h)h.checked=true;} // 노골 여부는 편집국 🔥 수위가 정한다 (화가 카드 🔞를 켜면 NovelAI·RunPod만 그린다)
+  gsRpCfgInit();
   {const t=document.querySelector('#engineRoom input[name="cTone"][value="custom"]');if(t)t.checked=true;}
   const m=GSLS.get('mode',{mode:'spread',n:2});GS.mode=m.mode;GS.n=m.n||2;
   gs$('gsMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mode===GS.mode&&(GS.mode==='issue'||+b.dataset.n===GS.n)));
@@ -283,3 +284,10 @@ async function gsShoot(d,sc,eng,pg,signal,adopt){
   }finally{if(adopt)pg.pic.querySelector('.tools').style.opacity='';}
 }
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',()=>setTimeout(gsInit,50)):setTimeout(gsInit,50);
+
+// RunPod 볼륨 화가 세부 (비우면 모델 기본값)
+function gsRpCfgInit(){
+  const ids=['gsRpSteps','gsRpCfg','gsRpDet'],keys=['steps','cfg','detailer'];
+  let c={};try{c=JSON.parse(localStorage.getItem('gm_rp_cfg')||'{}')||{};}catch(e){}
+  ids.forEach((id,i)=>{const el=gs$(id);if(!el)return;el.value=c[keys[i]]??'';el.oninput=()=>{c[keys[i]]=el.value;localStorage.setItem('gm_rp_cfg',JSON.stringify(c));};});
+}
