@@ -11,6 +11,12 @@
     <div class="gs-field">
       <label for="seed2">주제 · 명령</label>
       <textarea id="seed2" class="gs-seed" placeholder="한 줄이면 된다. 여기 적은 건 그림과 논평 양쪽에 끝까지 박힌다.&#10;예) 장마철 퇴근길, 젖은 실크 블라우스와 투명 우산 / 한복 배자 위 가터, 달밤 마루 / 크로스드레서 신사, 호텔 바 거울 앞"></textarea>
+      <div class="gs-mat" id="gsMat">
+        <label class="gs-drop" for="gsMatIn">📎 재료 올리기 <small>그림 · 소설 · 문서 (jpg png webp · txt md docx pdf html) — 끌어다 놓거나 붙여넣기. 그림은 올린 그대로 싣고 논평만 붙인다, 그림 한 장 = 한 쪽</small></label>
+        <input type="file" id="gsMatIn" multiple accept="image/*,.txt,.md,.markdown,.docx,.pdf,.html,.htm,.csv,.srt" hidden>
+        <div class="gs-matlist" id="gsMatList"></div>
+        <div class="gs-mathint" id="gsMatHint"></div>
+      </div>
     </div>
 
     <div class="gs-field">

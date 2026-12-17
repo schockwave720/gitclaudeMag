@@ -143,7 +143,7 @@ textarea.note{width:100%;background:var(--bg);border:1px solid var(--border);bor
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="assets/studio.css?v=20261217e">
+<link rel="stylesheet" href="assets/studio.css?v=20261217f">
 </head>
 <body>
 <header class="gs-bar">
@@ -159,6 +159,12 @@ textarea.note{width:100%;background:var(--bg);border:1px solid var(--border);bor
     <div class="gs-field">
       <label for="seed2">주제 · 명령</label>
       <textarea id="seed2" class="gs-seed" placeholder="한 줄이면 된다. 여기 적은 건 그림과 논평 양쪽에 끝까지 박힌다.&#10;예) 장마철 퇴근길, 젖은 실크 블라우스와 투명 우산 / 한복 배자 위 가터, 달밤 마루 / 크로스드레서 신사, 호텔 바 거울 앞"></textarea>
+      <div class="gs-mat" id="gsMat">
+        <label class="gs-drop" for="gsMatIn">📎 재료 올리기 <small>그림 · 소설 · 문서 (jpg png webp · txt md docx pdf html) — 끌어다 놓거나 붙여넣기. 그림은 올린 그대로 싣고 논평만 붙인다, 그림 한 장 = 한 쪽</small></label>
+        <input type="file" id="gsMatIn" multiple accept="image/*,.txt,.md,.markdown,.docx,.pdf,.html,.htm,.csv,.srt" hidden>
+        <div class="gs-matlist" id="gsMatList"></div>
+        <div class="gs-mathint" id="gsMatHint"></div>
+      </div>
     </div>
 
     <div class="gs-field">
@@ -780,24 +786,24 @@ async function callCurator(provKey,modelInfo,seed,signal,retryNote){
   const prov=PROVIDERS[provKey],key=getKey(prov.keyId);
   if(!key)throw new Error(prov.name+' API 키 없음');
   const sys=buildMagPrompt();
-  const useImg=refImage&&(modelInfo.vision||prov.vision);
-  const userMsg=`SEED:\n${seed||'(reference image only)'}${refImage&&!useImg?'\n(A reference image was attached but this model cannot see images — interpret the text only.)':''}`;
+  const REFS=(typeof gmRefList==='function'?gmRefList():(refImage?[refImage]:[]));const useImg=REFS.length&&(modelInfo.vision||prov.vision);
+  const userMsg=`SEED:\n${seed||'(reference image only)'}${REFS.length&&!useImg?'\n(A reference image was attached but this model cannot see images — interpret the text only.)':''}`;
   let raw='';
   if(prov.apiType==='anthropic'){
-    const content=[];if(useImg)content.push({type:'image',source:{type:'base64',media_type:refImage.mimeType,data:refImage.base64}});
+    const content=[];if(useImg)REFS.forEach(R=>content.push({type:'image',source:{type:'base64',media_type:R.mimeType,data:R.base64}}));
     content.push({type:'text',text:userMsg});
     const r=await fetchWithTimeout('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:modelInfo.m,max_tokens:16000,system:sys,messages:[{role:'user',content}]})},TIMEOUT.text,signal);
     const d=await r.json();if(d.error)throw new Error(d.error.message);
     raw=(d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
   } else if(prov.apiType==='gemini'){
-    const parts=[];if(useImg)parts.push({inline_data:{mime_type:refImage.mimeType,data:refImage.base64}});
+    const parts=[];if(useImg)REFS.forEach(R=>parts.push({inline_data:{mime_type:R.mimeType,data:R.base64}}));
     parts.push({text:userMsg});
     const r=await fetchWithTimeout(`${prov.baseUrl}/models/${modelInfo.m}:generateContent?key=${key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:[{parts}],generationConfig:{responseMimeType:'application/json'}})},TIMEOUT.text,signal);
     const d=await r.json();if(d.error)throw new Error(d.error.message);
     raw=(d.candidates?.[0]?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('\n');
   } else {
     const messages=[{role:'system',content:sys}];
-    if(useImg)messages.push({role:'user',content:[{type:'image_url',image_url:{url:`data:${refImage.mimeType};base64,${refImage.base64}`,detail:'high'}},{type:'text',text:userMsg}]});
+    if(useImg)messages.push({role:'user',content:[...REFS.map(R=>({type:'image_url',image_url:{url:`data:${R.mimeType};base64,${R.base64}`,detail:'high'}})),{type:'text',text:userMsg}]});
     else messages.push({role:'user',content:userMsg});
     const body={model:modelInfo.m,messages};
     if(provKey==='openai'){body.max_completion_tokens=16000;body.reasoning_effort='low';body.response_format={type:'json_object'};}
@@ -1893,8 +1899,9 @@ function init(){
 }
 init();
 </script>
-<script src="assets/studio-engines.js?v=20261217e"></script>
-<script src="assets/studio-mag.js?v=20261217e"></script>
-<script src="assets/studio-ui.js?v=20261217e"></script>
+<script src="assets/studio-engines.js?v=20261217f"></script>
+<script src="assets/studio-mag.js?v=20261217f"></script>
+<script src="assets/studio-ui.js?v=20261217f"></script>
+<script src="assets/studio-mat.js?v=20261217f"></script>
 </body>
 </html>
