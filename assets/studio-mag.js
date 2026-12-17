@@ -12,7 +12,7 @@ function buildIssuePrompt(){
   const no=magIssueNo();const slots=magSlots();
   const style=STYLES[document.getElementById('styleSel')?.value]||STYLES.auto;
   const styleText=(document.getElementById('styleText')?.value||'').trim();
-  let instr=(document.getElementById('cInstr')?.value||'').trim();
+  let instr=(document.getElementById('cInstr')?.value||'').trim()||(typeof GS_DEFAULT_VOICE!=='undefined'?GS_DEFAULT_VOICE:'');
   if(typeof DOSSIER!=='undefined'&&DOSSIER)instr=(instr?instr+'\n\n':'')+`=== EDITOR-IN-CHIEF VOICE DOSSIER ("${DOSSIER.name}") ===\n${DOSSIER.text}\n=== END ===\nThe editor's letter, the column and the interview questions are written in THIS character's voice.`;
   const manus=magVal('magManus','');
   const models=magVal('magModels','');const H=gsHeat();
@@ -28,7 +28,7 @@ HARD RULES (only these limit you; the owner cannot override them):
 4. Never mention any real creator's name, affiliation or personal info. Staff are pseudonyms.
 5. Critique may discuss REAL published films / MVs / songs by title and director, but only composition, lighting, costume and sound — never real performers' bodies.
 
-READERSHIP & MODELS: not only straight men — women, bi, gay, trans, crossdressers. Across the three covers use at least one trans woman model and one crossdresser or feminized male model; give each a fictional name + age + one-line identity. Bodies: balanced proportions, real volume in hips, buttocks and thighs. Vary art style, angle, model and lighting across the whole issue.
+READERSHIP & MODELS: not only straight men — women, bi, gay, trans, crossdressers. Across the three covers use at least one trans woman model and one crossdresser or feminized male model; give each a fictional name + age + one-line identity. BODY for every feminine model: ${H.body.nat}; always include these NAI tags: ${H.body.tags}. Thin hips and skinny thighs are a defect. Vary art style, angle, model and lighting across the whole issue.
 ${models?`OWNER'S MODEL DIRECTIONS: ${models}\n`:''}
 HOUSE STYLE (Korean text):
 - 딴지일보 편집풍: start in mock-solemn editorial / academic / luxury-magazine register, then one line later collapse into B급 쌈마이 구어체. Put the punchline 츳코미 inside DOUBLE parentheses ((like this)) — the reader renders them as asides.
