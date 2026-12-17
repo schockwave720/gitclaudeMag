@@ -1,0 +1,24 @@
+name: 호수 자동 색인
+on:
+  push:
+    branches: [main]
+    paths: ['content/**', 'scripts/build-index.mjs']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node scripts/build-index.mjs
+      - name: 바뀌었으면 커밋
+        run: |
+          if git diff --quiet content/issues.json; then echo "변화 없음"; exit 0; fi
+          git config user.name "geollim-indexer"
+          git config user.email "geollim-indexer@users.noreply.github.com"
+          git add content/issues.json
+          git commit -m "chore: issues.json 자동 색인"
+          git push

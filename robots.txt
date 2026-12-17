@@ -1,0 +1,3 @@
+# GEOLLIM MAGAZINE — 21+ 성인 콘텐츠. 검색·이미지 색인 거부.
+User-agent: *
+Disallow: /
