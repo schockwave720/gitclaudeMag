@@ -1,0 +1,208 @@
+/* 걸림 편집국 — 잡지 전용 화면 구동부
+   picbook 엔진(callCurator · genImage · 키 금고)은 #engineRoom 안에 숨어 그대로 돈다.
+   여기서는 그 엔진을 직접 불러 '잡지 지면'으로 깐다. 프롬프트는 화면에 안 보이고 📋 버튼으로만 복사된다. */
+'use strict';
+const GS={mode:'spread',n:2,ori:'auto',run:null,d:null,seq:0};
+const gs$=id=>document.getElementById(id);
+const GSLS={get(k,d){try{return JSON.parse(localStorage.getItem('gm_st_'+k))??d;}catch(e){return d;}},set(k,v){localStorage.setItem('gm_st_'+k,JSON.stringify(v));}};
+function gsEsc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function gsInline(s){return gsEsc(s).replace(/\(\(([\s\S]+?)\)\)/g,'<span class="tk">($1)</span>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');}
+function gsParas(s){return String(s||'').split(/\n{2,}|\n(?=\S)/).map(p=>p.trim()).filter(Boolean).map(p=>'<p>'+gsInline(p.replace(/^#+\s*/,''))+'</p>').join('');}
+
+/* ── 프롬프트: 판 짜기에 따라 갈린다 ── */
+function buildMagPrompt(){return GS.mode==='issue'?buildIssuePrompt().replace('HOUSE STYLE (Korean text):',gsLikeBlock()+'HOUSE STYLE (Korean text):'):buildSpreadPrompt(GS.n);}
+function buildSpreadPrompt(n){
+  const instr=gs$('cInstr2').value.trim();const styleText=gs$('styleText2').value.trim();
+  const models=(gs$('magModels')?.value||'').trim();
+  const forced=GS.ori!=='auto'?GS.ori:'';
+  const slots=Array.from({length:n},(_,i)=>'page_'+(i+1));
+  return `You are the editor-in-chief AND art director of GEOLLIM MAGAZINE (걸림 잡지), a 21+ adult fashion & parody web magazine. Make ${n} magazine page${n>1?'s':''} — each one a full-bleed picture with its own Korean commentary — from the owner's TOPIC.
+${instr?`=== OWNER'S COMMENTARY DIRECTION (ABSOLUTE PRIORITY for tone, voice, angle and length of the Korean text — overrides the house style below wherever they differ; only the HARD RULES beat it) ===\n${instr}\n=== END ===\n`:''}
+${gsLikeBlock()}THE TOPIC IS LAW: every page must visibly and unmistakably embody the owner's TOPIC — its subject, people, garments, setting, props, time of day and mood, as literally as the words allow. Do not drift into generic lingerie shots; if the topic names a place, an outfit, a gesture or a feeling, it is in the picture AND in the headline. ${n>1?`The ${n} pages form a sequence (e.g. wide → close, before → after, two moods of one scene). Keep the same model(s): write a compact "character_sheet" (fictional adult, age, hair, body, outfit) and repeat it verbatim inside every page's prompts.`:''}
+
+CONCEPT: "옷 위에서 시작해 선에서 끝나는 음란." The heat comes from garments, silhouette, fabric tension and camera (low angle, backlight, wet look, see-through) — never from undressing.
+
+HARD RULES (nothing overrides these):
+1. Everyone is fictional and an adult aged 21+ (state the age in prompts). No real people or celebrity look-alikes, no minors, no school uniforms, no childlike bodies.
+2. No genitals, no nipples, no sexual acts — in text or images. Lingerie, sheer fabric and silhouettes are fine.
+3. No real brands sold, no payment. The magazine name (GEOLLIM / 걸림 잡지) never appears on these interior pages or inside images.
+READERSHIP: women, bi, gay, trans, crossdressers too — vary models accordingly unless the topic fixes them.${models?`\nOWNER'S MODEL DIRECTIONS: ${models}`:''}
+
+KOREAN TEXT — 걸림 house style (unless the owner's direction says otherwise):
+- 딴지일보 편집풍: open in a mock-solemn editorial / academic / luxury-magazine register, then collapse a line later into B급 쌈마이 구어체. Put punchline 츳코미 in DOUBLE parentheses ((like this)).
+- 디씨 감성 for the reader comments: nick "ㅇㅇ" or a gallery handle, fake partial IP like "118.235", an "up" count; 개드립, 과몰입.
+- Witty, literary, sharp, a little filthy in implication. No greetings, no disclaimers, no moralizing, never explain the joke.
+Per page: "kicker" (1-3 English words, caps), "headline" (Korean, ≤ 24 chars, the hook), "quote" (one line the model says, in “ ”), "body" (the 논평: 350-650 Korean chars, 2-4 paragraphs separated by blank lines, about THIS picture and the topic), "comments" (2-3 DC-style lines).
+
+PICTURE per page:
+- "orientation": ${forced?`always "${forced}" (owner forced it).`:'choose per composition — "portrait" for full-body fashion, "landscape" for wide scenes, rooms, two people or environment, "square" for close-ups and details. Mix them when the sequence benefits.'}
+- prompt_tags (NovelAI V5 — the default painter, so make this the strongest): start "very aesthetic, best quality, absurdres, no text", then count/subject tags (1girl / 1boy / mature female / adult…), then garment tags, pose, camera angle, lighting, setting, then style${styleText?` — OWNER'S STYLE: ${styleText} (copy NAI artist tags verbatim at the very front)`:' (fashion editorial photography or refined illustration that suits the topic)'}. Emphasis only as 1.2::tag::.
+- prompt_natural: 60-120 English words for GPT Image / Gemini / Grok / others: subject → garment → pose → setting → light → lens → mood.${styleText?` Honor the owner's style: ${styleText}.`:''}
+- negative: "nude, nipples, pussy, penis, sex, loli, shota, child, school uniform, text, watermark, logo, signature, bad anatomy, bad hands, extra fingers".
+- No text, letters or logos inside the image.
+
+OUTPUT: valid JSON only, no markdown fences:
+{"title":"이 피처의 제목(한국어)","tagline":"한 줄","commentary":"편집장 기획 노트 1-2문장","character_sheet":"...","orientation":"portrait","scenes":[${slots.map((s,i)=>`{"n":${i+1},"slot":"${s}","orientation":"...","kicker":"...","headline":"...","quote":"“...”","body":"...","comments":[{"nick":"ㅇㅇ","ip":"118.235","text":"...","up":12}],"scene_ko":"장면 한 줄","prompt_tags":"...","prompt_natural":"...","negative":"..."}`).join(',')}]}
+FINAL CHECK: the TOPIC is visible in every picture and every headline; the owner's commentary direction is obeyed; HARD RULES hold.`;
+}
+// ❤️ 좋아요 — 최근 것일수록 무겁게. 다음 판 프롬프트에 들어가고, picbook 취향 학습(⭐9)에도 넣는다
+function gsLike(d,sc,eng){
+  const L=GSLS.get('likes',[]);
+  L.push({t:Date.now(),eng,tags:(sc.prompt_tags||'').slice(0,500),nat:(sc.prompt_natural||'').slice(0,400),ori:magOri(sc,d.plan.orientation),style:gs$('styleText2').value.trim().slice(0,200),head:sc.headline||'',topic:gs$('seed2').value.trim().slice(0,80)});
+  GSLS.set('likes',L.slice(-20));
+  try{if(typeof tasteRate==='function')tasteRate({eng,scene:sc,ori:magOri(sc,d.plan.orientation),title:sc.headline||sc.slot,fname:sc.slot},9);}catch(e){}
+  showToast(`❤️ 기억했다 (${Math.min(20,L.length)}개) — 다음 판부터 이쪽으로 기운다`);gsLikeCnt();
+}
+function gsLikeCnt(){const e=gs$('gsLikeCnt');if(!e)return;const n=GSLS.get('likes',[]).length;e.textContent=n?`❤️ 취향 ${n}개 반영 중`:'';e.title='그림마다 ❤️ 좋아를 누르면 쌓인다. 누르면 비운다';}
+function gsLikeBlock(){
+  const L=GSLS.get('likes',[]).slice(-8).reverse();if(!L.length)return '';
+  return `
+OWNER'S LIKED PICTURES (newest first — the owner pressed ❤️ on these). Lean this issue noticeably closer to them than to a neutral default: reuse their recurring garments, body types, poses, camera angles, lighting, palette, orientation habits and any artist/style tags (copy recurring NAI artist tags into prompt_tags). Newer likes weigh more. The TOPIC still decides the subject; the likes decide the look.
+${L.map((x,i)=>`${i+1}. [${x.ori}${x.style?' · style: '+x.style:''}] ${x.tags||x.nat}`).join('\n')}
+`;
+}
+// 피처(2쪽 등)를 잡지 한 호 형식으로 — 가제본·ZIP·GitHub가 그대로 받는다
+function gsFeatureIssue(plan){
+  const no=magIssueNo();const sc=plan.scenes||[];
+  return {id:'issue_'+no,issue:'ISSUE '+no,date:new Date().toLocaleDateString('en-US',{year:'numeric',month:'long'}).toUpperCase(),
+    title:plan.title||'무제 피처',tagline:plan.tagline||'',theme:plan.commentary||'',price:'₩19,900',rating:'21+',
+    covers:[{edition:'피처판',label:'FEATURE',img:'@'+(sc[0]?.slot||'page_1'),model:'',headline:plan.title||'',lines:sc.slice(0,3).map(s=>`${s.kicker||'PAGE'}|${s.headline||''}`),desc:plan.tagline||''}],
+    sections:sc.map(s=>({type:'feature',kicker:s.kicker||'PICTORIAL',img:'@'+s.slot,headline:s.headline||'',quote:s.quote||'',body:s.body||'',comments:s.comments||[],desc:s.headline||''}))};
+}
+
+/* ── 화면 준비 ── */
+function gsEngKey(v){if(/^nai/.test(v))return 'novelai';if(/^nanobana/.test(v))return 'gemini';if(/^gpt/.test(v))return 'openai';if(/^grok/.test(v))return 'xai';if(/^civ/.test(v))return 'civitai';if(v==='krea3')return 'krea';const x=(typeof xEngs==='function'?xEngs():[]).find(y=>y.id===v);return x?.keyId||'';}
+function gsEngines(){
+  const box=gs$('gsEngines');box.replaceChildren();const want=new Set(GSLS.get('engines',['nai']));let last='';
+  document.querySelectorAll('#engineRoom input[name="imgEng"]').forEach(inp=>{
+    const grid=inp.closest('.optgrid');const hd=(grid?.previousElementSibling?.textContent||'').replace(/\s+/g,' ').trim();
+    if(hd&&hd!==last){last=hd;const h=document.createElement('div');h.className='gs-chip-h';h.textContent=hd.split('—')[0].replace(/[⚓]/g,'').trim();box.appendChild(h);}
+    inp.checked=want.has(inp.value);inp.closest('.opt')?.classList.toggle('sel',inp.checked);
+    const c=document.createElement('span');c.className='gs-chip'+(inp.checked?' on':'');c.dataset.v=inp.value;
+    c.textContent=(inp.parentElement.textContent||inp.value).replace(/✕\s*$/,'').replace(/🔑\?/,'').trim();
+    const k=gsEngKey(inp.value);if(k&&!getKey(k)&&!(typeof vaultExists==='function'&&vaultExists())){const s=document.createElement('span');s.className='k';s.textContent='🔑?';c.appendChild(s);}
+    c.onclick=()=>{inp.checked=!inp.checked;inp.closest('.opt')?.classList.toggle('sel',inp.checked);c.classList.toggle('on',inp.checked);gsSaveEng();};
+    box.appendChild(c);});
+  gsSaveEng();
+}
+function gsSaveEng(){const on=[...document.querySelectorAll('#engineRoom input[name="imgEng"]:checked')].map(i=>i.value);GSLS.set('engines',on);gs$('gsEngCnt').textContent=on.length?`— ${on.length}명 출동`:'— 하나는 골라라';}
+function gsCurators(){
+  const sel=gs$('gsCurator');sel.replaceChildren();const labs=[...document.querySelectorAll('#engineRoom .model-cb')];
+  labs.forEach(l=>{const p=PROVIDERS[l.dataset.pid];const o=document.createElement('option');o.value=l.dataset.pid+'|'+l.dataset.mid;o.textContent=`${p?.name||l.dataset.pid} · ${(l.childNodes[1]?.textContent||l.dataset.mid).trim()}`;sel.appendChild(o);});
+  const keep=GSLS.get('curator','');const pick=labs.find(l=>l.dataset.pid+'|'+l.dataset.mid===keep)||labs.find(l=>l.dataset.pid==='gemini')||labs[0];
+  if(pick)sel.value=pick.dataset.pid+'|'+pick.dataset.mid;
+  sel.onchange=()=>{GSLS.set('curator',sel.value);};
+}
+function gsCurator(){const [pid,mid]=gs$('gsCurator').value.split('|');const prov=PROVIDERS[pid];const model=prov?.models.find(m=>m.id===mid);return model?{pid,prov,model}:null;}
+function gsSeg(id,fn){const w=gs$(id);w.querySelectorAll('button').forEach(b=>b.onclick=()=>{w.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset);});}
+function gsVaultBadge(){const v=gs$('gsVault');if(typeof vaultExists!=='function'||!vaultExists()){v.textContent='';return;}v.textContent=vaultOpen()?'🔓 금고 열림':'🔒 금고 잠김 — 눌러서 열기';v.style.cursor=vaultOpen()?'':'pointer';v.onclick=vaultOpen()?null:()=>vaultPrompt('편집국에서 키를 쓰려면 금고를 열어라').then(gsVaultBadge);}
+
+function gsInit(){
+  // 숨은 엔진실 컨트롤과 입력 동기화
+  const link=(a,b,k)=>{const A=gs$(a),B=gs$(b);A.value=GSLS.get(k,'')||'';if(B)B.value=A.value;A.addEventListener('input',()=>{GSLS.set(k,A.value);if(B)B.value=A.value;});};
+  link('seed2','seed','seed');link('cInstr2','cInstr','instr');link('styleText2','styleText','style');
+  ['magNo','magCuts','magRepo','magBranch','magModels','magManus'].forEach(id=>{const e=gs$(id);const v=GSLS.get(id,null);if(v!=null&&e.type!=='checkbox')e.value=v;e.addEventListener('change',()=>GSLS.set(id,e.value));});
+  {const h=document.querySelector('#engineRoom input[name="heat"][value="imply"]');if(h)h.checked=true;}
+  {const t=document.querySelector('#engineRoom input[name="cTone"][value="custom"]');if(t)t.checked=true;}
+  const m=GSLS.get('mode',{mode:'spread',n:2});GS.mode=m.mode;GS.n=m.n||2;
+  gs$('gsMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mode===GS.mode&&(GS.mode==='issue'||+b.dataset.n===GS.n)));
+  gsSeg('gsMode',d=>{GS.mode=d.mode;GS.n=+(d.n||2);GSLS.set('mode',{mode:GS.mode,n:GS.n});if(GS.mode==='issue')gs$('gsIssueOpts').open=true;});
+  GS.ori=GSLS.get('ori','auto');gs$('gsOri').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ori===GS.ori));
+  gsSeg('gsOri',d=>{GS.ori=d.ori;GSLS.set('ori',GS.ori);const o=gs$('orientation');if(o)o.value=GS.ori;});
+  gs$('gsCount').value=String(GSLS.get('count',1));gs$('gsCount').onchange=e=>GSLS.set('count',+e.target.value);
+  gs$('gsEngine').onclick=()=>{const r=gs$('engineRoom');r.hidden=!r.hidden;if(!r.hidden)r.scrollIntoView({behavior:'smooth'});else{gsEngines();gsCurators();}};
+  gs$('gsGo').onclick=()=>GS.run?gsStop():gsRun();
+  {const e=gs$('gsLikeCnt');if(e)e.onclick=()=>{if(GSLS.get('likes',[]).length&&confirm('❤️ 취향 기록을 비운다?')){GSLS.set('likes',[]);gsLikeCnt();}};gsLikeCnt();}
+  gsEngines();gsCurators();gsVaultBadge();setInterval(gsVaultBadge,3000);
+  const an=gs$('naiAnlas');if(an){const cp=()=>{gs$('gsAnlas').textContent=an.textContent?'⚓ Anlas '+an.textContent:'';};cp();new MutationObserver(cp).observe(an,{childList:true,characterData:true,subtree:true});}
+  // 엔진실에서 화가·큐레이터를 붙이면 칩도 따라온다
+  const ce=gs$('customEngWrap');if(ce)new MutationObserver(()=>gsEngines()).observe(ce,{childList:true});
+  const ml=gs$('modelList');if(ml)new MutationObserver(()=>gsCurators()).observe(ml,{childList:true});
+}
+
+/* ── 찍기 ── */
+function gsStop(){if(GS.run)GS.run.abort.abort(new DOMException('stop','AbortError'));}
+function gsBusy(on,label){const b=gs$('gsGo');b.classList.toggle('stop',on);b.textContent=on?(label||'⏹ 멈춤'):'📰 찍는다';}
+async function gsRun(){
+  const seed=gs$('seed2').value.trim();if(!seed){showToast('⚠️ 주제부터 던져라');gs$('seed2').focus();return;}
+  const cur=gsCurator();if(!cur){showToast('⚠️ 편집장(글 AI)을 골라라 — ⚙️ 엔진실에서 키부터');return;}
+  const engines=[...document.querySelectorAll('#engineRoom input[name="imgEng"]:checked')].map(c=>c.value);
+  if(!engines.length){showToast('⚠️ 화가를 하나는 골라라');return;}
+  if(typeof vaultEnsure==='function'&&!await vaultEnsure('찍으려면 키 금고를 열어라'))showToast('🔒 금고 잠김 — 평문 키만 쓴다');
+  gsVaultBadge();
+  const abort=new AbortController();const run={abort,id:++GS.seq};GS.run=run;const signal=abort.signal;
+  const out=gs$('gsOut');out.replaceChildren();const prog=gs$('gsProg');prog.style.width='4%';
+  gsBusy(true,'✒️ 편집장 집필 중… (⏹ 멈춤)');
+  let plan;
+  try{
+    try{plan=await callCurator(cur.pid,cur.model,seed,signal);}
+    catch(e){if(signal.aborted)throw e;plan=await callCurator(cur.pid,cur.model,seed,signal,SFW_RETRY);}
+  }catch(e){out.innerHTML=`<div class="gs-err">❌ 편집장 ${gsEsc(cur.model.name)}: ${gsEsc(e.message)}<br><small>다른 편집장을 고르거나 ⚙️ 엔진실에서 키를 확인해라.</small></div>`;GS.run=null;gsBusy(false);prog.style.width='0';return;}
+  if(GS.run!==run)return;
+  if(GS.mode!=='issue')plan.issue=gsFeatureIssue(plan);
+  else if(!plan.issue)plan.issue={id:'issue_'+magIssueNo(),issue:'ISSUE '+magIssueNo(),title:plan.title||'',covers:[],sections:[]};
+  const d={id:run.id,plan,model:cur.model.name,prov:cur.prov.name,pick:{},cands:{},status:null};GS.d=d;
+  gsIssueBar(out,d);
+  // 지면 깔기
+  let total=0,done=0;const tick=()=>{done++;prog.style.width=Math.min(100,8+92*done/Math.max(1,total))+'%';d.status.textContent=`그림 ${done}/${total}`;};
+  const count=parseInt(gs$('gsCount').value)||1;
+  const jobs=[];
+  (plan.scenes||[]).forEach((sc,i)=>{if(!sc.slot)sc.slot=(GS.mode==='issue'?'slot_':'page_')+(i+1);
+    const pg=gsPage(out,d,sc,i);engines.forEach(eng=>{for(let k=0;k<count;k++){total++;jobs.push(gsShoot(d,sc,eng,pg,signal).finally(tick));}});});
+  gsBusy(true,'📸 화가 작업 중… (⏹ 멈춤)');
+  await Promise.allSettled(jobs);
+  if(GS.run!==run)return;GS.run=null;gsBusy(false);prog.style.width='100%';
+  d.status.textContent=`그림 ${Object.keys(d.pick).length}/${(plan.scenes||[]).length}쪽 채움 · 썸네일 누르면 교체`;
+  showToast('✅ 지면 완성');
+}
+function gsIssueBar(out,d){
+  const p=d.plan,iss=p.issue;const bar=document.createElement('div');bar.className='gs-issuebar';
+  bar.innerHTML=`<h2><small>${gsEsc(GS.mode==='issue'?iss.issue:'FEATURE · '+(p.scenes||[]).length+' PAGES')}</small>${gsInline(p.title||iss.title||'무제')}</h2>`;
+  const mk=(t,fn,tip)=>{const b=document.createElement('button');b.className='gs-btn';b.textContent=t;if(tip)b.title=tip;b.onclick=()=>fn(d).catch(e=>showToast('❌ '+e.message));bar.appendChild(b);};
+  mk('📖 잡지로 보기',magPreview,'잡지 화면에서 펼쳐 본다 (이 브라우저에만 저장)');
+  mk('📦 ZIP',magZip,'content/issue_NNN/ 폴더째');
+  mk('🚀 GitHub',magGitHub,'🔑 GitHub 토큰으로 레포에 바로 커밋');
+  const st=document.createElement('div');st.className='st';d.status=st;bar.appendChild(st);
+  out.appendChild(bar);
+  if(p.commentary||p.tagline){const l=document.createElement('div');l.className='gs-lead';l.innerHTML=gsInline(p.tagline?p.tagline+(p.commentary?' — '+p.commentary:''):p.commentary);out.appendChild(l);}
+}
+function gsPage(out,d,sc,i){
+  const sec=(d.plan.issue.sections||[]).find(s=>s.img==='@'+sc.slot)||{};
+  const ori=magOri(sc,d.plan.orientation);
+  const el2=document.createElement('article');el2.className='gs-spread'+(ori==='landscape'?' land':'');
+  const pic=document.createElement('div');pic.className='gs-pic';
+  pic.innerHTML=`<div class="bg"></div><span class="no">${String(i+1).padStart(2,'0')}</span><div class="wait"><div class="sp"></div>${gsEsc(sc.scene_ko||'')}<br>찍는 중</div>`;
+  const tools=document.createElement('div');tools.className='tools';
+  const tb=(t,tip,fn)=>{const b=document.createElement('button');b.textContent=t;b.title=tip;b.onclick=e=>{e.stopPropagation();fn();};tools.appendChild(b);};
+  tb('💾 저장','이 그림 저장 (엔진실의 저장 대상: 다운로드·폴더·Drive)',()=>{const u=d.pick[sc.slot];if(!u)return showToast('아직 그림이 없다');saveImage(u,safeName(`geollim_${d.plan.title||'feature'}_${sc.slot}`));});
+  tb('🔄 다시','이 그림 재생성 — 같은 화가로 한 장 더, 바로 교체',()=>{const eng=pg.engOf[d.pick[sc.slot]]||GSLS.get('engines',['nai'])[0];gsShoot(d,sc,eng,pg,null,true);});
+  tb('❤️ 좋아','이 그림 좋아 — 이 형태·화풍을 다음 판부터 점점 더 반영',()=>{const u=d.pick[sc.slot];if(!u)return showToast('아직 그림이 없다');gsLike(d,sc,pg.engOf[u]||'nai');});
+  tb('📋 프롬프트','이 그림 프롬프트 복사',()=>{const eng=pg.engOf[d.pick[sc.slot]]||'nai';const nai=/^nai|civanima/.test(eng);const t=(d.plan.character_sheet&&!nai?d.plan.character_sheet+'\n':'')+(nai?sc.prompt_tags+(sc.negative?'\n\nNegative: '+sc.negative:''):sc.prompt_natural);navigator.clipboard.writeText(t||'').then(()=>showToast('📋 프롬프트 복사됨'));});
+  pic.appendChild(tools);
+  const th=document.createElement('div');th.className='gs-thumbs';th.hidden=true;pic.appendChild(th);
+  const tx=document.createElement('div');tx.className='gs-text';
+  const head=sc.headline||sec.headline||sc.scene_ko||sc.slot;
+  tx.innerHTML=`<div class="kick">${gsEsc(sc.kicker||sec.kicker||(GS.mode==='issue'?sc.slot.toUpperCase():'PICTORIAL'))}</div><h3>${gsInline(head)}</h3>${(sc.quote||sec.quote)?`<q>${gsInline(sc.quote||sec.quote)}</q>`:''}<div class="body">${gsParas(sc.body||sec.body||sec.comment||'')}</div>${(sc.comments||[]).length?`<div class="cm">${sc.comments.map(c=>`<div><b>${gsEsc(c.nick||'ㅇㅇ')}</b><i>(${gsEsc(c.ip||'')})</i> ${gsInline(c.text)}<em>▲${c.up|0}</em></div>`).join('')}</div>`:''}<span class="pno">${i+2}</span>`;
+  el2.append(pic,tx);out.appendChild(el2);
+  const pg={el:el2,pic,th,engOf:{},show(u){const im=pic.querySelector('img.main')||(()=>{pic.querySelector('.wait')?.remove();pic.querySelector('.err')?.remove();const m=document.createElement('img');m.className='main';m.onclick=()=>showModal(m.src,safeName(`geollim_${sc.slot}`));pic.insertBefore(m,tools);return m;})();im.src=u;pic.querySelector('.bg').style.backgroundImage=`url("${u}")`;
+    th.querySelectorAll('.t').forEach(t=>t.classList.toggle('on',t._u===u));}};
+  return pg;
+}
+async function gsShoot(d,sc,eng,pg,signal,adopt){
+  const lbl=engLabel(eng);
+  if(adopt){pg.pic.querySelector('.tools').style.opacity='.5';showToast('🔄 '+lbl+' 다시 찍는 중');}
+  try{
+    const url=await genImage(eng,sc,magOri(sc,d.plan.orientation),signal||new AbortController().signal);
+    if(GS.d!==d)return;
+    (d.cands[sc.slot]=d.cands[sc.slot]||[]).push(url);pg.engOf[url]=eng;
+    if(typeof LIGHT!=='undefined')LIGHT.push({src:url,fname:safeName(`geollim_${sc.slot}_${eng}`)});
+    const t=document.createElement('img');t.className='t';t.src=url;t._u=url;t.title=lbl;t.onclick=()=>{d.pick[sc.slot]=url;pg.show(url);};
+    pg.th.appendChild(t);pg.th.hidden=d.cands[sc.slot].length<2;
+    if(adopt||!d.pick[sc.slot]){d.pick[sc.slot]=url;pg.show(url);}else pg.show(d.pick[sc.slot]);
+  }catch(e){
+    if(signal?.aborted)return;
+    if(!d.pick[sc.slot]){const w=pg.pic.querySelector('.wait');const er=document.createElement('div');er.className='err';er.textContent='❌ '+lbl+': '+e.message;if(w)w.replaceWith(er);else if(!pg.pic.querySelector('.err'))pg.pic.insertBefore(er,pg.pic.querySelector('.tools'));}
+    else showToast('❌ '+lbl+': '+e.message);
+  }finally{if(adopt)pg.pic.querySelector('.tools').style.opacity='';}
+}
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',()=>setTimeout(gsInit,50)):setTimeout(gsInit,50);

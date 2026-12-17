@@ -67,6 +67,7 @@ function lightbox(src,cap){
   const c=h('div','cap',esc(cap||''));const t=h('div','tools');
   const sv=h('button','btn gold','💾 저장');sv.onclick=e=>{e.stopPropagation();const a=document.createElement('a');a.href=src;a.download=(cap||'geollim').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,60)+'.'+((/image\/(\w+)/.exec(src)||[])[1]||(src.split('.').pop().split('?')[0])||'png');document.body.appendChild(a);a.click();a.remove();};
   const x=h('button','btn','✕ 닫기');t.append(sv,x);b.append(img,c,t);
+  img.onclick=e=>{e.stopPropagation();b.classList.toggle('zoom');};img.title='누르면 원본 크기';
   const close=()=>{b.remove();document.removeEventListener('keydown',k);};const k=e=>{if(e.key==='Escape')close();};
   b.onclick=e=>{if(e.target===b||e.target===x)close();};document.addEventListener('keydown',k);document.body.appendChild(b);
 }
@@ -174,7 +175,7 @@ async function build(){
       if(s.advisors)inn.insertAdjacentHTML('beforeend',`<div class="kicker" style="margin-top:14px">ADVISORY BOARD</div><div class="advisors">${s.advisors.map(a=>`<div><b>${esc(a.name)}</b>${inline(a.bio||'')}</div>`).join('')}</div>`);
       inn.insertAdjacentHTML('beforeend',`<div class="colophon">${inline(s.colophon||'')}</div>`);tocAdd(s.title||'판권',s.kicker||'MASTHEAD',s.desc);break;}
     case 'interview':{
-      if(s.cover_img){const inn=page('photo',s.kicker||'COVER STORY');inn.innerHTML=`<img class="ph" data-z="${esc(s.cover_caption||s.title)}" src="${esc(img(s.cover_img))}"><div class="cap"><h4>${inline(s.cover_caption||s.title)}</h4>${s.quote?`<q>${inline(s.quote)}</q>`:''}</div>`;zoomables(inn);tocAdd(s.title,s.kicker||'COVER STORY',s.desc);}
+      if(s.cover_img){const inn=page('photo',s.kicker||'COVER STORY');inn.innerHTML=`<div class="ph-bg" style="background-image:url('${esc(img(s.cover_img))}')"></div><img class="ph" data-z="${esc(s.cover_caption||s.title)}" src="${esc(img(s.cover_img))}"><div class="cap"><h4>${inline(s.cover_caption||s.title)}</h4>${s.quote?`<q>${inline(s.quote)}</q>`:''}</div>`;zoomables(inn);tocAdd(s.title,s.kicker||'COVER STORY',s.desc);}
       const inn=page('interview',s.kicker||'INTERVIEW');head(inn,s.kicker||'INTERVIEW',s.title,s.lead);if(!s.cover_img)tocAdd(s.title,s.kicker||'INTERVIEW',s.desc);
       if(s.img)inn.insertAdjacentHTML('beforeend',`<img class="iv-portrait" data-z="${esc(s.img_caption||s.title)}" src="${esc(img(s.img))}">`);
       const qa=s.qa||mdQA(await getText(s));
@@ -218,8 +219,14 @@ async function build(){
       tocAdd(s.title,s.kicker||"READERS' CORNER",s.desc);
       if(s.ads&&s.ads.length){const ai=page('ads','ADVERTORIAL',true);ai.insertAdjacentHTML('beforeend',s.ads.map(a=>`<div class="ad">${a.img?`<img data-z="${esc(a.brand)}" src="${esc(img(a.img))}" style="width:100%;max-height:340px;object-fit:cover;margin-bottom:12px">`:''}<div class="brand">${esc(a.brand)}</div><div class="copy">${inline(a.copy)}</div><div class="sub">${inline(a.sub||'')}</div></div>`).join(''));zoomables(ai);}
       break;}
+    case 'feature':{const ph=page('photo',s.kicker||'PICTORIAL');
+      ph.innerHTML=`<div class="ph-bg" style="background-image:url('${esc(img(s.img))}')"></div><img class="ph" data-z="${esc(s.headline||'')}" src="${esc(img(s.img))}" alt=""><div class="cap"><h4>${inline(s.headline||'')}</h4>${s.quote?`<q>${inline(s.quote)}</q>`:''}</div>`;zoomables(ph);
+      tocAdd(s.headline||'피처',s.kicker||'FEATURE',s.desc);
+      const inn=page('feature',s.kicker||'PICTORIAL');head(inn,s.kicker||'PICTORIAL',s.headline,s.quote);
+      inn.appendChild(h('div','md dropcap',md(s.body||await getText(s))));
+      if(s.comments)inn.appendChild(board(key,s.comments));break;}
     case 'photo':default:{const inn=page('photo',s.kicker||'PICTORIAL');
-      inn.innerHTML=`<img class="ph" data-z="${esc(s.headline||'')}" src="${esc(img(s.img))}" alt=""><div class="cap">${s.kicker?`<div class="kicker" style="color:var(--gold)">${esc(s.kicker)}</div>`:''}<h4>${inline(s.headline||'')}</h4>${s.quote?`<q>${inline(s.quote)}</q>`:''}${s.comment?`<p>${inline(s.comment)}</p>`:''}</div>`;
+      inn.innerHTML=`<div class="ph-bg" style="background-image:url('${esc(img(s.img))}')"></div><img class="ph" data-z="${esc(s.headline||'')}" src="${esc(img(s.img))}" alt=""><div class="cap">${s.kicker?`<div class="kicker" style="color:var(--gold)">${esc(s.kicker)}</div>`:''}<h4>${inline(s.headline||'')}</h4>${s.quote?`<q>${inline(s.quote)}</q>`:''}${s.comment?`<p>${inline(s.comment)}</p>`:''}</div>`;
       zoomables(inn);if(s.toc!==false)tocAdd(s.headline||s.title||'화보',s.kicker||'PICTORIAL',s.desc);}
     }
   }
