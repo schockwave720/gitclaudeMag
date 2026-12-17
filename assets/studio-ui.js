@@ -2,7 +2,7 @@
    picbook 엔진(callCurator · genImage · 키 금고)은 #engineRoom 안에 숨어 그대로 돈다.
    여기서는 그 엔진을 직접 불러 '잡지 지면'으로 깐다. 프롬프트는 화면에 안 보이고 📋 버튼으로만 복사된다. */
 'use strict';
-const GS={mode:'spread',n:2,ori:'auto',run:null,d:null,seq:0};
+const GS={ds:[],mode:'spread',n:2,ori:'auto',run:null,d:null,seq:0};
 // 논평 지시 칸이 비어 있을 때 쓰는 기본 목소리 — 형이 직접 적은 주문 그대로
 const GS_DEFAULT_VOICE=`비속하고 노골적이고 기발하고 시적이고 쫀득한 맛. 필요하면 성적인 묘사를 대놓고 한다. 너무 점잖으면 실패. 딴지일보처럼 근엄하게 떠들다 한 줄 밑에서 쌈마이로 꺾고, 디씨처럼 과몰입한다. 독자의 음욕을 자극하고 웃기고 다음 장을 넘기게 한다. 뻔한 말·안전한 말·설교 금지.`;
 const gs$=id=>document.getElementById(id);
@@ -39,7 +39,7 @@ ${bare?'LEVEL 노골: lingerie falling off, topless, bare breasts and nipples, n
   };
 }
 /* ── 프롬프트: 판 짜기에 따라 갈린다 ── */
-function buildMagPrompt(){return GS.mode==='issue'?buildIssuePrompt():buildSpreadPrompt(GS.n);}
+function buildMagPrompt(){return GS.mode==='issue'?buildIssuePrompt():buildSpreadPrompt(typeof gsMatN==='function'?gsMatN():GS.n);}
 function buildSpreadPrompt(n){
   const instr=gs$('cInstr2').value.trim()||GS_DEFAULT_VOICE;const styleText=gs$('styleText2').value.trim();
   const models='';
@@ -47,7 +47,7 @@ function buildSpreadPrompt(n){
   const slots=Array.from({length:n},(_,i)=>'page_'+(i+1));const H=gsHeat();
   return `You are the editor-in-chief AND art director of GEOLLIM MAGAZINE (걸림 잡지), a 21+ adult fashion & parody web magazine. Make ${n} magazine page${n>1?'s':''} — each one a full-bleed picture with its own Korean commentary — from the owner's TOPIC.
 ${instr?`=== OWNER'S COMMENTARY DIRECTION (ABSOLUTE PRIORITY — apply at full strength, never soften, exceed it toward the reader's expectation; overrides the house style; only the HARD RULES beat it) ===\n${instr}\n=== END ===\n`:''}
-${gsLikeBlock()}THE TOPIC IS LAW: every page must visibly and unmistakably embody the owner's TOPIC — its subject, people, garments, setting, props, time of day and mood, as literally as the words allow. Do not drift into generic lingerie shots; if the topic names a place, an outfit, a gesture or a feeling, it is in the picture AND in the headline. ${n>1?`The ${n} pages form a sequence (e.g. wide → close, before → after, two moods of one scene). Keep the same model(s): write a compact "character_sheet" (fictional adult, age, hair, body, outfit) and repeat it verbatim inside every page's prompts.`:''}
+${typeof gsMatBlock==='function'?gsMatBlock(true):''}${gsLikeBlock()}THE TOPIC IS LAW: every page must visibly and unmistakably embody the owner's TOPIC — its subject, people, garments, setting, props, time of day and mood, as literally as the words allow. Do not drift into generic lingerie shots; if the topic names a place, an outfit, a gesture or a feeling, it is in the picture AND in the headline. ${n>1?`The ${n} pages form a sequence (e.g. wide → close, before → after, two moods of one scene). Keep the same model(s): write a compact "character_sheet" (fictional adult, age, hair, body, outfit) and repeat it verbatim inside every page's prompts.`:''}
 
 CONCEPT: "옷 위에서 시작해 선에서 끝나는 음란." — and the line ends somewhere filthy.
 ${H.concept}
@@ -141,7 +141,11 @@ function gsCurators(){
   const keep=GSLS.get('curator','');const pick=labs.find(l=>l.dataset.pid+'|'+l.dataset.mid===keep)||labs.find(l=>l.dataset.pid==='gemini')||labs[0];
   if(pick)sel.value=pick.dataset.pid+'|'+pick.dataset.mid;
   sel.onchange=()=>{GSLS.set('curator',sel.value);};
+  const s2=gs$('gsCurator2');if(s2){s2.replaceChildren(new Option('— 없음 (혼자 쓴다) —',''),...[...sel.options].map(o=>new Option(o.textContent,o.value)));
+    const k2=GSLS.get('curator2','');s2.value=[...s2.options].some(o=>o.value===k2)?k2:'';s2.onchange=()=>GSLS.set('curator2',s2.value);}
 }
+function gsCurOf(v){const [pid,mid]=(v||'').split('|');const prov=PROVIDERS[pid];const model=prov?.models.find(m=>m.id===mid);return model?{pid,prov,model}:null;}
+function gsCuratorList(){const a=gsCurOf(gs$('gsCurator').value),v2=gs$('gsCurator2')?.value,b=v2&&v2!==gs$('gsCurator').value?gsCurOf(v2):null;return [a,b].filter(Boolean);}
 function gsCurator(){const [pid,mid]=gs$('gsCurator').value.split('|');const prov=PROVIDERS[pid];const model=prov?.models.find(m=>m.id===mid);return model?{pid,prov,model}:null;}
 function gsSeg(id,fn){const w=gs$(id);w.querySelectorAll('button').forEach(b=>b.onclick=()=>{w.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset);});}
 function gsVaultBadge(){const v=gs$('gsVault');if(typeof vaultExists!=='function'||!vaultExists()){v.textContent='';return;}v.textContent=vaultOpen()?'🔓 금고 열림':'🔒 금고 잠김 — 눌러서 열기';v.style.cursor=vaultOpen()?'':'pointer';v.onclick=vaultOpen()?null:()=>vaultPrompt('편집국에서 키를 쓰려면 금고를 열어라').then(gsVaultBadge);}
@@ -181,36 +185,54 @@ function gsInit(){
 function gsStop(){if(GS.run)GS.run.abort.abort(new DOMException('stop','AbortError'));}
 function gsBusy(on,label){const b=gs$('gsGo');b.classList.toggle('stop',on);b.textContent=on?(label||'⏹ 멈춤'):'📰 찍는다';}
 async function gsRun(){
-  const seed=gs$('seed2').value.trim();if(!seed){showToast('⚠️ 주제부터 던져라');gs$('seed2').focus();return;}
-  const cur=gsCurator();if(!cur){showToast('⚠️ 편집장(글 AI)을 골라라 — ⚙️ 엔진실에서 키부터');return;}
+  const hasMat=typeof gsMatHas==='function'&&gsMatHas();
+  let seed=gs$('seed2').value.trim();if(!seed&&!hasMat){showToast('⚠️ 주제부터 던지거나 📎 재료를 올려라');gs$('seed2').focus();return;}
+  if(!seed)seed='(주제 없음 — 올린 재료가 곧 주제다. 재료에서 가장 꼴리는 각도를 네가 잡아라.)';
+  const upImgs=GS.mode!=='issue'&&hasMat?GS.mat.imgs.slice():[];
+  const curs=gsCuratorList();if(!curs.length){showToast('⚠️ 편집장(글 AI)을 골라라 — ⚙️ 엔진실에서 키부터');return;}
   const engines=[...document.querySelectorAll('#engineRoom input[name="imgEng"]:checked')].map(c=>c.value);
-  if(!engines.length){showToast('⚠️ 화가를 하나는 골라라');return;}
+  if(!engines.length&&!(hasMat&&GS.mat.imgs.length)){showToast('⚠️ 화가를 하나는 골라라');return;}
+  if(hasMat&&GS.mat.imgs.length){const blind=curs.filter(c=>!(c.model.vision||c.prov.vision));if(blind.length)showToast('⚠️ '+blind.map(c=>c.model.name).join(', ')+' 은 그림을 못 본다 — Gemini·Claude·OpenAI라야 그림 보고 논평한다');}
   if(typeof vaultEnsure==='function'&&!await vaultEnsure('찍으려면 키 금고를 열어라'))showToast('🔒 금고 잠김 — 평문 키만 쓴다');
   gsVaultBadge();
   const abort=new AbortController();const run={abort,id:++GS.seq};GS.run=run;const signal=abort.signal;
   const out=gs$('gsOut');out.replaceChildren();const prog=gs$('gsProg');prog.style.width='4%';
-  gsBusy(true,'✒️ 편집장 집필 중… (⏹ 멈춤)');
-  let plan;
-  try{
-    try{plan=await callCurator(cur.pid,cur.model,seed,signal);}
-    catch(e){if(signal.aborted)throw e;plan=await callCurator(cur.pid,cur.model,seed,signal,RAW_RETRY);}
-  }catch(e){out.innerHTML=`<div class="gs-err">❌ 편집장 ${gsEsc(cur.model.name)}: ${gsEsc(e.message)}<br><small>다른 편집장을 고르거나 ⚙️ 엔진실에서 키를 확인해라.</small></div>`;GS.run=null;gsBusy(false);prog.style.width='0';return;}
-  if(GS.run!==run)return;
-  if(GS.mode!=='issue')plan.issue=gsFeatureIssue(plan);
-  else if(!plan.issue)plan.issue={id:'issue_'+magIssueNo(),issue:'ISSUE '+magIssueNo(),title:plan.title||'',covers:[],sections:[]};
-  const d={id:run.id,plan,model:cur.model.name,prov:cur.prov.name,pick:{},cands:{},status:null};GS.d=d;
-  gsIssueBar(out,d);
-  // 지면 깔기
-  let total=0,done=0;const tick=()=>{done++;prog.style.width=Math.min(100,8+92*done/Math.max(1,total))+'%';d.status.textContent=`그림 ${done}/${total}`;};
+  GS.ds=[];GS.d=null;
+  gsBusy(true,(curs.length>1?'✒️ 편집장 둘이 동시에 집필 중…':'✒️ 편집장 집필 중…')+' (⏹ 멈춤)');
   const count=parseInt(gs$('gsCount').value)||1;
-  const jobs=[];
-  (plan.scenes||[]).forEach((sc,i)=>{if(!sc.slot)sc.slot=(GS.mode==='issue'?'slot_':'page_')+(i+1);
-    const pg=gsPage(out,d,sc,i);engines.forEach(eng=>{for(let k=0;k<count;k++){total++;jobs.push(gsShoot(d,sc,eng,pg,signal).finally(tick));}});});
-  gsBusy(true,'📸 화가 작업 중… (⏹ 멈춤)');
-  await Promise.allSettled(jobs);
-  if(GS.run!==run)return;GS.run=null;gsBusy(false);prog.style.width='100%';
-  d.status.textContent=`그림 ${Object.keys(d.pick).length}/${(plan.scenes||[]).length}쪽 채움 · 썸네일 누르면 교체`;
-  showToast('✅ 지면 완성');
+  let total=0,done=0;const bump=()=>{done++;prog.style.width=Math.min(100,8+92*done/Math.max(1,total))+'%';};
+  const one=async(cur,ci)=>{
+    const box=document.createElement('section');box.className='gs-run';
+    if(curs.length>1)box.innerHTML=`<div class="gs-runhd"><b>${'AB'[ci]}</b> 편집장 ${gsEsc(cur.prov.name)} · ${gsEsc(cur.model.name)}</div>`;
+    const wait=document.createElement('div');wait.className='gs-runwait';wait.textContent='✒️ 집필 중…';box.appendChild(wait);out.appendChild(box);
+    let plan;
+    try{
+      try{plan=await callCurator(cur.pid,cur.model,seed,signal);}
+      catch(e){if(signal.aborted)throw e;plan=await callCurator(cur.pid,cur.model,seed,signal,RAW_RETRY);}
+    }catch(e){wait.outerHTML=`<div class="gs-err">❌ 편집장 ${gsEsc(cur.model.name)}: ${gsEsc(e.message)}<br><small>다른 편집장을 고르거나 ⚙️ 엔진실에서 키를 확인해라.</small></div>`;return;}
+    wait.remove();
+    if(GS.run!==run)return;
+    if(GS.mode!=='issue')plan.issue=gsFeatureIssue(plan);
+    else if(!plan.issue)plan.issue={id:'issue_'+magIssueNo(),issue:'ISSUE '+magIssueNo(),title:plan.title||'',covers:[],sections:[]};
+    const d={id:run.id*10+ci,plan,model:cur.model.name,prov:cur.prov.name,pick:{},cands:{},status:null};
+    GS.ds.push(d);if(!GS.d)GS.d=d;
+    gsIssueBar(box,d);
+    let mine=0,mdone=0;const tick=()=>{mdone++;bump();d.status.textContent=`그림 ${mdone}/${mine}`;};
+    const jobs=[];
+    (plan.scenes||[]).forEach((sc,i)=>{if(!sc.slot)sc.slot=(GS.mode==='issue'?'slot_':'page_')+(i+1);
+      const up=upImgs[i];
+      if(up&&up.w&&!(GS.ori!=='auto')){const r=up.w/up.h;sc.orientation=r>1.15?'landscape':r<0.87?'portrait':'square';}
+      const pg=gsPage(box,d,sc,i);
+      if(up){d.cands[sc.slot]=[up.url];pg.engOf[up.url]='upload';d.pick[sc.slot]=up.url;pg.show(up.url);
+        if(typeof LIGHT!=='undefined')LIGHT.push({src:up.url,fname:safeName('geollim_'+sc.slot+'_upload')});return;}
+      engines.forEach(eng=>{for(let k=0;k<count;k++){total++;mine++;jobs.push(gsShoot(d,sc,eng,pg,signal).finally(tick));}});});
+    gsBusy(true,'📸 화가 작업 중… (⏹ 멈춤)');
+    await Promise.allSettled(jobs);
+    d.status.textContent=`그림 ${Object.keys(d.pick).length}/${(plan.scenes||[]).length}쪽 채움 · 썸네일 누르면 교체`;
+  };
+  await Promise.allSettled(curs.map((c,i)=>one(c,i)));
+  if(GS.run!==run)return;GS.run=null;gsBusy(false);prog.style.width=GS.ds.length?'100%':'0';
+  if(GS.ds.length)showToast(curs.length>1?`✅ 지면 완성 — 편집장 ${GS.ds.length}명 판`:'✅ 지면 완성');
 }
 function gsIssueBar(out,d){
   const p=d.plan,iss=p.issue;const bar=document.createElement('div');bar.className='gs-issuebar';
@@ -230,7 +252,7 @@ function gsPage(out,d,sc,i){
   const tools=document.createElement('div');tools.className='tools';
   const tb=(t,tip,fn)=>{const b=document.createElement('button');b.textContent=t;b.title=tip;b.onclick=e=>{e.stopPropagation();fn();};tools.appendChild(b);};
   tb('💾 저장','이 그림 저장 (엔진실의 저장 대상: 다운로드·폴더·Drive)',()=>{const u=d.pick[sc.slot];if(!u)return showToast('아직 그림이 없다');saveImage(u,safeName(`geollim_${d.plan.title||'feature'}_${sc.slot}`));});
-  tb('🔄 다시','이 그림 재생성 — 같은 화가로 한 장 더, 바로 교체',()=>{const eng=pg.engOf[d.pick[sc.slot]]||GSLS.get('engines',['nai'])[0];gsShoot(d,sc,eng,pg,null,true);});
+  tb('🔄 다시','이 그림 재생성 — 같은 화가로 한 장 더, 바로 교체',()=>{let eng=pg.engOf[d.pick[sc.slot]];if(!eng||eng==='upload')eng=([...document.querySelectorAll('#engineRoom input[name="imgEng"]:checked')][0]||{}).value||'nai';gsShoot(d,sc,eng,pg,null,true);});
   tb('❤️ 좋아','이 그림 좋아 — 이 형태·화풍을 다음 판부터 점점 더 반영',()=>{const u=d.pick[sc.slot];if(!u)return showToast('아직 그림이 없다');gsLike(d,sc,pg.engOf[u]||'nai');});
   tb('📋 프롬프트','이 그림 프롬프트 복사',()=>{const eng=pg.engOf[d.pick[sc.slot]]||'nai';const nai=/^nai|civanima/.test(eng);const t=(d.plan.character_sheet&&!nai?d.plan.character_sheet+'\n':'')+(nai?sc.prompt_tags+(sc.negative?'\n\nNegative: '+sc.negative:''):sc.prompt_natural);navigator.clipboard.writeText(t||'').then(()=>showToast('📋 프롬프트 복사됨'));});
   pic.appendChild(tools);
@@ -248,7 +270,7 @@ async function gsShoot(d,sc,eng,pg,signal,adopt){
   if(adopt){pg.pic.querySelector('.tools').style.opacity='.5';showToast('🔄 '+lbl+' 다시 찍는 중');}
   try{
     const url=await genImage(eng,sc,magOri(sc,d.plan.orientation),signal||new AbortController().signal);
-    if(GS.d!==d)return;
+    if(!(GS.ds||[GS.d]).includes(d))return;
     (d.cands[sc.slot]=d.cands[sc.slot]||[]).push(url);pg.engOf[url]=eng;
     if(typeof LIGHT!=='undefined')LIGHT.push({src:url,fname:safeName(`geollim_${sc.slot}_${eng}`)});
     const t=document.createElement('img');t.className='t';t.src=url;t._u=url;t.title=lbl;t.onclick=()=>{d.pick[sc.slot]=url;pg.show(url);};

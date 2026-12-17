@@ -11,6 +11,12 @@
     <div class="gs-field">
       <label for="seed2">주제 · 명령</label>
       <textarea id="seed2" class="gs-seed" placeholder="한 줄이면 된다. 여기 적은 건 그림과 논평 양쪽에 끝까지 박힌다.&#10;예) 장마철 퇴근길, 젖은 실크 블라우스와 투명 우산 / 한복 배자 위 가터, 달밤 마루 / 크로스드레서 신사, 호텔 바 거울 앞"></textarea>
+      <div class="gs-mat" id="gsMat">
+        <label class="gs-drop" for="gsMatIn">📎 재료 올리기 <small>그림 · 소설 · 문서 (jpg png webp · txt md docx pdf html) — 끌어다 놓거나 붙여넣기. 그림은 올린 그대로 싣고 논평만 붙인다, 그림 한 장 = 한 쪽</small></label>
+        <input type="file" id="gsMatIn" multiple accept="image/*,.txt,.md,.markdown,.docx,.pdf,.html,.htm,.csv,.srt" hidden>
+        <div class="gs-matlist" id="gsMatList"></div>
+        <div class="gs-mathint" id="gsMatHint"></div>
+      </div>
     </div>
 
     <div class="gs-field">
@@ -57,11 +63,16 @@
         <select id="gsCount" class="gs-in"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
         <span class="gs-anlas" id="gsAnlas"></span>
       </div>
+      <div class="gs-civ">
+        <div class="gs-row"><input id="gsCivIn" class="gs-in" placeholder="🔗 Civitai 링크 붙이기 — 체크포인트든 LoRA든 (civitai.com/models/…)"><button id="gsCivAdd" class="gs-btn">화가로 들이기</button></div>
+        <div class="gs-row"><span>LoRA 세기</span><select id="gsCivW" class="gs-in"><option>0.6</option><option>0.7</option><option selected>0.8</option><option>0.9</option><option>1.0</option><option>1.2</option></select><small class="gs-civst" id="gsCivSt">LoRA는 맞는 바탕(Pony·Illustrious·SDXL·Flux·Z-Image) 위에 얹고, 트리거 단어는 알아서 넣는다</small></div>
+      </div>
     </div>
 
     <div class="gs-field">
-      <label for="gsCurator">편집장 (글 쓰는 AI)</label>
+      <label for="gsCurator">편집장 (글 쓰는 AI) <small>— 둘 고르면 각자 따로, 동시에 판을 짠다</small></label>
       <select id="gsCurator" class="gs-in gs-wide"></select>
+      <select id="gsCurator2" class="gs-in gs-wide" style="margin-top:6px"></select>
     </div>
 
     <div class="gs-field">
