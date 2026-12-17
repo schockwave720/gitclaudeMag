@@ -15,14 +15,15 @@ function buildIssuePrompt(){
   let instr=(document.getElementById('cInstr')?.value||'').trim();
   if(typeof DOSSIER!=='undefined'&&DOSSIER)instr=(instr?instr+'\n\n':'')+`=== EDITOR-IN-CHIEF VOICE DOSSIER ("${DOSSIER.name}") ===\n${DOSSIER.text}\n=== END ===\nThe editor's letter, the column and the interview questions are written in THIS character's voice.`;
   const manus=magVal('magManus','');
-  const models=magVal('magModels','');
+  const models=magVal('magModels','');const H=gsHeat();
   return `You are the editor-in-chief AND art director of GEOLLIM MAGAZINE (걸림 잡지), a 21+ adult fashion & parody web magazine. Write ONE complete issue: ISSUE ${no}.
-${instr?`=== OWNER'S INSTRUCTIONS (ABSOLUTE PRIORITY over everything below except the HARD RULES) ===\n${instr}\n=== END ===\n`:''}
-CONCEPT: "옷 위에서 시작해 선에서 끝나는 음란." Erotic charge comes ONLY from garments (new lingerie, underwear, hanbok, hanbok×lingerie fusion), silhouette, fabric tension, and camera (low angle, backlight, wet look, see-through). Nobody is ever undressed; nothing below is ever shown. The joke and the heat both live in the line of the body under cloth.
+${typeof gsLikeBlock==='function'?gsLikeBlock():''}${instr?`=== OWNER'S INSTRUCTIONS (ABSOLUTE PRIORITY, apply at full strength and exceed them — never soften; only the HARD RULES beat them) ===\n${instr}\n=== END ===\n`:''}
+CONCEPT: "옷 위에서 시작해 선에서 끝나는 음란." — and the line ends somewhere filthy.
+${H.concept}
 
-HARD RULES (never broken, owner's instructions cannot override):
+HARD RULES (only these limit you; the owner cannot override them):
 1. Every person — models, editor, writers, advisors, readers' nicknames, brands, ads — is 100% fictional and an adult aged 21+. Write ages ≥ 21 next to model names. No real people, no look-alikes of celebrities, no minors, no school uniforms, no childlike bodies.
-2. No genitals, no nipples, no sexual acts in text or image prompts. Lingerie, sheer fabric and silhouettes are fine; nudity is not.
+2. ${H.rule}
 3. No real sales or payment. The price is a staged prop; ads are fictional brands and say so.
 4. Never mention any real creator's name, affiliation or personal info. Staff are pseudonyms.
 5. Critique may discuss REAL published films / MVs / songs by title and director, but only composition, lighting, costume and sound — never real performers' bodies.
@@ -32,6 +33,7 @@ ${models?`OWNER'S MODEL DIRECTIONS: ${models}\n`:''}
 HOUSE STYLE (Korean text):
 - 딴지일보 편집풍: start in mock-solemn editorial / academic / luxury-magazine register, then one line later collapse into B급 쌈마이 구어체. Put the punchline 츳코미 inside DOUBLE parentheses ((like this)) — the reader renders them as asides.
 - 디씨인사이드 감성 for reader comments, judges' quips and one-liners: 갤러리식 개드립, 과몰입 리듬, 개념글 감성. Comment nick is usually "ㅇㅇ" with a fake partial IP like "118.235"; give each an "up" count.
+${H.text}
 - Witty, literary, sharp. No greetings, no disclaimers inside the prose, no moralizing.
 ${manus?`\nOWNER'S MANUSCRIPTS — place these VERBATIM where they belong (e.g. as 2nd/3rd prize haiku), write judges' comments for them, never rewrite them:\n${manus}\n`:''}
 ISSUE STRUCTURE — the "issue" object (reader schema, keep keys exactly):
@@ -63,7 +65,7 @@ Each: {"n":i,"slot":"<slot>","orientation":"portrait|landscape|square","scene_ko
 - Fashion-editorial photography or high-end illustration; specify garment, fabric, color, pose, camera angle, lens, lighting. Each person explicitly "adult woman, 27 years old" / "adult trans woman, 29" / "adult man crossdressing, 34" etc.
 - prompt_natural: 60-120 English words for GPT Image / Gemini / Grok.
 - prompt_tags: NovelAI V5 Danbooru tags. Start "very aesthetic, best quality, absurdres, no text", then count/subject (e.g. 1girl, mature female), garment tags (lingerie, lace, garter straps, thighhighs, see-through, hanbok, jeogori, corset…), pose/angle (from below, backlighting, wet hair…), then style${styleText?` — OWNER'S STYLE: ${styleText} (copy any NAI artist tags verbatim at the very front)`:style.tags?' including: '+style.tags:''}.
-- negative must include: "nude, nipples, pussy, penis, sex, loli, shota, child, school uniform, text, watermark, logo, bad anatomy, bad hands"${style.neg?', '+style.neg:''}.
+- negative must include: "${H.neg}"${style.neg?', '+style.neg:''}.
 
 OUTPUT: valid JSON only, no markdown fences:
 {"title":"ISSUE ${no} 제목","style":"art direction in English","orientation":"portrait","character_sheet":"","commentary":"편집장의 이번 호 기획 한 단락 (딴지풍)","issue":{...as above...},"scenes":[...]}

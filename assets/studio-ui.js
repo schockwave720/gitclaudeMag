@@ -9,41 +9,56 @@ function gsEsc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'
 function gsInline(s){return gsEsc(s).replace(/\(\(([\s\S]+?)\)\)/g,'<span class="tk">($1)</span>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');}
 function gsParas(s){return String(s||'').split(/\n{2,}|\n(?=\S)/).map(p=>p.trim()).filter(Boolean).map(p=>'<p>'+gsInline(p.replace(/^#+\s*/,''))+'</p>').join('');}
 
+// 🔥 수위 — 순화 금지. 진하게(기본)는 속옷 입힌 채 끝까지, 노골은 상반신 노출까지
+function gsHeat(){
+  const bare=GS.heat==='bare';
+  return {
+    concept:`MISSION: this magazine is chosen ONLY if it arouses. Every page must turn the reader on, make them laugh, and make them turn the page — 노골적, 패러디, 음욕 유발, 꼴림. Never tone the owner down: take every instruction at FULL strength, then push one notch further toward what the reader secretly hoped for. Timid, tasteful, euphemistic or "artistic" softening is a FAILURE. If unsure, go hotter.
+${bare?'LEVEL 노골: lingerie falling off, topless, bare breasts and nipples, nude from behind, sheer fabric clinging to a bare body are ALLOWED and expected whenever the topic leans that way.':'LEVEL 진하게: everyone keeps lingerie / clothing on, at maximum heat — micro lingerie, sheer and wet see-through fabric, slipping straps, cleavage, underboob, ass and thigh focus, garter tension, bent-over and arched-back poses, legs apart in lingerie, bedroom eyes, lip bite, fingers hooked in straps and waistbands, from-below and from-behind angles.'}`,
+    rule:`No exposed genitals and no depicted intercourse or sex act in IMAGES.${bare?' Bare breasts, nipples and nude backs are allowed.':' No visible nipples in images.'} Text may be openly sexual (see KOREAN TEXT).`,
+    text:`- EXPLICIT TEXT IS WANTED: describe bodies with appetite and plain words (가슴, 엉덩이, 허벅지, 골반, 젖꼭지 윤곽…), desire, arousal, heat, wetness, what the reader wants to do — dirty puns, sexual innuendo, 음담패설 parody, 야한 비유. Take it right up to the brink and cut on the most frustrating line; no graphic play-by-play of intercourse itself.
+- No moral hedging, no "아름다움", "예술적", "건강한 관능" filler. 꼴림 first, 웃음 second, 품격은 개나 줘라 — while keeping the 딴지 mock-solemn → 쌈마이 collapse.`,
+    neg:(bare?'':'nude, nipples, ')+'pussy, penis, sex, cum, loli, shota, child, school uniform, text, watermark, logo, signature, bad anatomy, bad hands, extra fingers',
+    tags:bare?'seductive, sensual, nsfw, topless or partially nude when fitting':'seductive, sexy, cleavage, ass focus, thighs, see-through, wet clothes, strap slip, bedroom eyes'
+  };
+}
 /* ── 프롬프트: 판 짜기에 따라 갈린다 ── */
-function buildMagPrompt(){return GS.mode==='issue'?buildIssuePrompt().replace('HOUSE STYLE (Korean text):',gsLikeBlock()+'HOUSE STYLE (Korean text):'):buildSpreadPrompt(GS.n);}
+function buildMagPrompt(){return GS.mode==='issue'?buildIssuePrompt():buildSpreadPrompt(GS.n);}
 function buildSpreadPrompt(n){
   const instr=gs$('cInstr2').value.trim();const styleText=gs$('styleText2').value.trim();
   const models=(gs$('magModels')?.value||'').trim();
   const forced=GS.ori!=='auto'?GS.ori:'';
-  const slots=Array.from({length:n},(_,i)=>'page_'+(i+1));
+  const slots=Array.from({length:n},(_,i)=>'page_'+(i+1));const H=gsHeat();
   return `You are the editor-in-chief AND art director of GEOLLIM MAGAZINE (걸림 잡지), a 21+ adult fashion & parody web magazine. Make ${n} magazine page${n>1?'s':''} — each one a full-bleed picture with its own Korean commentary — from the owner's TOPIC.
-${instr?`=== OWNER'S COMMENTARY DIRECTION (ABSOLUTE PRIORITY for tone, voice, angle and length of the Korean text — overrides the house style below wherever they differ; only the HARD RULES beat it) ===\n${instr}\n=== END ===\n`:''}
+${instr?`=== OWNER'S COMMENTARY DIRECTION (ABSOLUTE PRIORITY — apply at full strength, never soften, exceed it toward the reader's expectation; overrides the house style; only the HARD RULES beat it) ===\n${instr}\n=== END ===\n`:''}
 ${gsLikeBlock()}THE TOPIC IS LAW: every page must visibly and unmistakably embody the owner's TOPIC — its subject, people, garments, setting, props, time of day and mood, as literally as the words allow. Do not drift into generic lingerie shots; if the topic names a place, an outfit, a gesture or a feeling, it is in the picture AND in the headline. ${n>1?`The ${n} pages form a sequence (e.g. wide → close, before → after, two moods of one scene). Keep the same model(s): write a compact "character_sheet" (fictional adult, age, hair, body, outfit) and repeat it verbatim inside every page's prompts.`:''}
 
-CONCEPT: "옷 위에서 시작해 선에서 끝나는 음란." The heat comes from garments, silhouette, fabric tension and camera (low angle, backlight, wet look, see-through) — never from undressing.
+CONCEPT: "옷 위에서 시작해 선에서 끝나는 음란." — and the line ends somewhere filthy.
+${H.concept}
 
-HARD RULES (nothing overrides these):
-1. Everyone is fictional and an adult aged 21+ (state the age in prompts). No real people or celebrity look-alikes, no minors, no school uniforms, no childlike bodies.
-2. No genitals, no nipples, no sexual acts — in text or images. Lingerie, sheer fabric and silhouettes are fine.
+HARD RULES (only these limit you):
+1. Everyone is fictional and an adult aged 21+ (state the age in prompts; mature adult bodies). No real people or celebrity look-alikes, no minors, no school uniforms, no childlike bodies — absolute.
+2. ${H.rule}
 3. No real brands sold, no payment. The magazine name (GEOLLIM / 걸림 잡지) never appears on these interior pages or inside images.
 READERSHIP: women, bi, gay, trans, crossdressers too — vary models accordingly unless the topic fixes them.${models?`\nOWNER'S MODEL DIRECTIONS: ${models}`:''}
 
 KOREAN TEXT — 걸림 house style (unless the owner's direction says otherwise):
 - 딴지일보 편집풍: open in a mock-solemn editorial / academic / luxury-magazine register, then collapse a line later into B급 쌈마이 구어체. Put punchline 츳코미 in DOUBLE parentheses ((like this)).
 - 디씨 감성 for the reader comments: nick "ㅇㅇ" or a gallery handle, fake partial IP like "118.235", an "up" count; 개드립, 과몰입.
-- Witty, literary, sharp, a little filthy in implication. No greetings, no disclaimers, no moralizing, never explain the joke.
+${H.text}
+- Witty, literary, sharp. No greetings, no disclaimers, no moralizing, never explain the joke.
 Per page: "kicker" (1-3 English words, caps), "headline" (Korean, ≤ 24 chars, the hook), "quote" (one line the model says, in “ ”), "body" (the 논평: 350-650 Korean chars, 2-4 paragraphs separated by blank lines, about THIS picture and the topic), "comments" (2-3 DC-style lines).
 
 PICTURE per page:
 - "orientation": ${forced?`always "${forced}" (owner forced it).`:'choose per composition — "portrait" for full-body fashion, "landscape" for wide scenes, rooms, two people or environment, "square" for close-ups and details. Mix them when the sequence benefits.'}
-- prompt_tags (NovelAI V5 — the default painter, so make this the strongest): start "very aesthetic, best quality, absurdres, no text", then count/subject tags (1girl / 1boy / mature female / adult…), then garment tags, pose, camera angle, lighting, setting, then style${styleText?` — OWNER'S STYLE: ${styleText} (copy NAI artist tags verbatim at the very front)`:' (fashion editorial photography or refined illustration that suits the topic)'}. Emphasis only as 1.2::tag::.
+- prompt_tags (NovelAI V5 — the default painter, so make this the strongest): start "very aesthetic, best quality, absurdres, no text", then count/subject tags (1girl / 1boy / mature female / adult…), then garment tags, the hottest pose and camera angle the topic allows, heat tags (${H.tags}), lighting, setting, then style${styleText?` — OWNER'S STYLE: ${styleText} (copy NAI artist tags verbatim at the very front)`:' (fashion editorial photography or refined illustration that suits the topic)'}. Emphasis only as 1.2::tag::.
 - prompt_natural: 60-120 English words for GPT Image / Gemini / Grok / others: subject → garment → pose → setting → light → lens → mood.${styleText?` Honor the owner's style: ${styleText}.`:''}
-- negative: "nude, nipples, pussy, penis, sex, loli, shota, child, school uniform, text, watermark, logo, signature, bad anatomy, bad hands, extra fingers".
+- negative: "${H.neg}".
 - No text, letters or logos inside the image.
 
 OUTPUT: valid JSON only, no markdown fences:
 {"title":"이 피처의 제목(한국어)","tagline":"한 줄","commentary":"편집장 기획 노트 1-2문장","character_sheet":"...","orientation":"portrait","scenes":[${slots.map((s,i)=>`{"n":${i+1},"slot":"${s}","orientation":"...","kicker":"...","headline":"...","quote":"“...”","body":"...","comments":[{"nick":"ㅇㅇ","ip":"118.235","text":"...","up":12}],"scene_ko":"장면 한 줄","prompt_tags":"...","prompt_natural":"...","negative":"..."}`).join(',')}]}
-FINAL CHECK: the TOPIC is visible in every picture and every headline; the owner's commentary direction is obeyed; HARD RULES hold.`;
+FINAL CHECK: the TOPIC is visible in every picture and headline at full strength (nothing softened); the owner's direction is obeyed and exceeded; would a reader get turned on? If not, rewrite hotter. HARD RULES hold.`;
 }
 // ❤️ 좋아요 — 최근 것일수록 무겁게. 다음 판 프롬프트에 들어가고, picbook 취향 학습(⭐9)에도 넣는다
 function gsLike(d,sc,eng){
@@ -102,11 +117,13 @@ function gsInit(){
   const link=(a,b,k)=>{const A=gs$(a),B=gs$(b);A.value=GSLS.get(k,'')||'';if(B)B.value=A.value;A.addEventListener('input',()=>{GSLS.set(k,A.value);if(B)B.value=A.value;});};
   link('seed2','seed','seed');link('cInstr2','cInstr','instr');link('styleText2','styleText','style');
   ['magNo','magCuts','magRepo','magBranch','magModels','magManus'].forEach(id=>{const e=gs$(id);const v=GSLS.get(id,null);if(v!=null&&e.type!=='checkbox')e.value=v;e.addEventListener('change',()=>GSLS.set(id,e.value));});
-  {const h=document.querySelector('#engineRoom input[name="heat"][value="imply"]');if(h)h.checked=true;}
+  {const h=document.querySelector('#engineRoom input[name="heat"][value="raw"]');if(h)h.checked=true;}
   {const t=document.querySelector('#engineRoom input[name="cTone"][value="custom"]');if(t)t.checked=true;}
   const m=GSLS.get('mode',{mode:'spread',n:2});GS.mode=m.mode;GS.n=m.n||2;
   gs$('gsMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mode===GS.mode&&(GS.mode==='issue'||+b.dataset.n===GS.n)));
   gsSeg('gsMode',d=>{GS.mode=d.mode;GS.n=+(d.n||2);GSLS.set('mode',{mode:GS.mode,n:GS.n});if(GS.mode==='issue')gs$('gsIssueOpts').open=true;});
+  GS.heat=GSLS.get('heat','hot');gs$('gsHeat').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.heat===GS.heat));
+  gsSeg('gsHeat',d=>{GS.heat=d.heat;GSLS.set('heat',GS.heat);});
   GS.ori=GSLS.get('ori','auto');gs$('gsOri').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ori===GS.ori));
   gsSeg('gsOri',d=>{GS.ori=d.ori;GSLS.set('ori',GS.ori);const o=gs$('orientation');if(o)o.value=GS.ori;});
   gs$('gsCount').value=String(GSLS.get('count',1));gs$('gsCount').onchange=e=>GSLS.set('count',+e.target.value);
@@ -136,7 +153,7 @@ async function gsRun(){
   let plan;
   try{
     try{plan=await callCurator(cur.pid,cur.model,seed,signal);}
-    catch(e){if(signal.aborted)throw e;plan=await callCurator(cur.pid,cur.model,seed,signal,SFW_RETRY);}
+    catch(e){if(signal.aborted)throw e;plan=await callCurator(cur.pid,cur.model,seed,signal,RAW_RETRY);}
   }catch(e){out.innerHTML=`<div class="gs-err">❌ 편집장 ${gsEsc(cur.model.name)}: ${gsEsc(e.message)}<br><small>다른 편집장을 고르거나 ⚙️ 엔진실에서 키를 확인해라.</small></div>`;GS.run=null;gsBusy(false);prog.style.width='0';return;}
   if(GS.run!==run)return;
   if(GS.mode!=='issue')plan.issue=gsFeatureIssue(plan);
