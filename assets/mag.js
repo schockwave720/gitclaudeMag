@@ -133,6 +133,7 @@ let PAGES=[],TOC=[];
 function page(kind,kicker,dark){const p=h('article','pg '+kind+(dark?' dark':''));const inn=h('div','pg-in');p.appendChild(inn);p._kicker=kicker;PAGES.push(p);return inn;}
 function tocAdd(title,kicker,desc){TOC.push({title,kicker,desc,page:PAGES.length-1});}
 function head(inn,kicker,title,lead){inn.insertAdjacentHTML('beforeend',`<div class="kicker">${esc(kicker||'')}</div><h3 class="t">${inline(title||'')}</h3>${lead?`<div class="lead">${inline(lead)}</div>`:''}`);}
+function photoFit(inn){const im=inn.querySelector('img.ph'),pg=inn.parentElement;if(!im)return;const fit=()=>{const r=im.naturalWidth/im.naturalHeight,R=pg.clientWidth/Math.max(1,pg.clientHeight);pg.classList.toggle('fill',r>0&&R>0&&Math.abs(r-R)/R<.28);if(r)pg.style.setProperty('--ar',r);};im.complete?fit():im.addEventListener('load',fit);addEventListener('resize',fit);}
 function zoomables(root){$$('img[data-z]',root).forEach(i=>{i.onclick=()=>lightbox(i.src,i.dataset.z);i.onerror=function(){this.style.background='#2a2328';this.removeAttribute('src');};});}
 
 function gaechu(key,seed,thr){
@@ -220,11 +221,12 @@ async function build(){
       if(s.ads&&s.ads.length){const ai=page('ads','ADVERTORIAL',true);ai.insertAdjacentHTML('beforeend',s.ads.map(a=>`<div class="ad">${a.img?`<img data-z="${esc(a.brand)}" src="${esc(img(a.img))}" style="width:100%;max-height:340px;object-fit:cover;margin-bottom:12px">`:''}<div class="brand">${esc(a.brand)}</div><div class="copy">${inline(a.copy)}</div><div class="sub">${inline(a.sub||'')}</div></div>`).join(''));zoomables(ai);}
       break;}
     case 'feature':{const ph=page('photo feature',s.kicker||'PICTORIAL');
-      ph.innerHTML=`<div class="ph-bg" style="background-image:url('${esc(img(s.img))}')"></div><img class="ph" data-z="${esc(s.headline||'')}" src="${esc(img(s.img))}" alt=""><div class="cap"><div class="kicker" style="color:var(--gold)">${esc(s.kicker||'')}</div><h4>${inline(s.headline||'')}</h4>${s.quote?`<q>${inline(s.quote)}</q>`:''}${s.body?`<p>${inline(String(s.body).replace(/\n+/g,' '))}</p>`:''}${(s.comments||[]).length?`<div class="fc">${s.comments.slice(0,2).map(c=>`<span>${esc(c.nick||'ㅇㅇ')}(${esc(c.ip||'')}) ${inline(c.text)} <b>▲${c.up|0}</b></span>`).join('')}</div>`:''}</div>`;
+      ph.innerHTML=`<div class="ph-bg" style="background-image:url('${esc(img(s.img))}')"></div><img class="ph" data-z="${esc(s.headline||'')}" src="${esc(img(s.img))}" alt=""><div class="cap"><div class="kk">${esc(s.kicker||'')}</div><h4>${inline(s.headline||'')}</h4>${s.body?`<p>${inline(String(s.body).replace(/\n+/g,' '))}</p>`:''}${s.quote?`<q>${inline(s.quote)}</q>`:''}${(s.comments||[]).length?`<div class="fc">${s.comments.slice(0,2).map(c=>`<span>${esc(c.nick||'ㅇㅇ')}(${esc(c.ip||'')}) ${inline(c.text)} <b>▲${c.up|0}</b></span>`).join('')}</div>`:''}</div>`;
+      photoFit(ph);
       zoomables(ph);tocAdd(s.headline||'피처',s.kicker||'FEATURE',s.desc);break;}
     case 'photo':default:{const inn=page('photo',s.kicker||'PICTORIAL');
-      inn.innerHTML=`<div class="ph-bg" style="background-image:url('${esc(img(s.img))}')"></div><img class="ph" data-z="${esc(s.headline||'')}" src="${esc(img(s.img))}" alt=""><div class="cap">${s.kicker?`<div class="kicker" style="color:var(--gold)">${esc(s.kicker)}</div>`:''}<h4>${inline(s.headline||'')}</h4>${s.quote?`<q>${inline(s.quote)}</q>`:''}${s.comment?`<p>${inline(s.comment)}</p>`:''}</div>`;
-      zoomables(inn);if(s.toc!==false)tocAdd(s.headline||s.title||'화보',s.kicker||'PICTORIAL',s.desc);}
+      inn.innerHTML=`<div class="ph-bg" style="background-image:url('${esc(img(s.img))}')"></div><img class="ph" data-z="${esc(s.headline||'')}" src="${esc(img(s.img))}" alt=""><div class="cap">${s.kicker?`<div class="kk">${esc(s.kicker)}</div>`:''}<h4>${inline(s.headline||'')}</h4>${s.comment?`<p>${inline(s.comment)}</p>`:''}${s.quote?`<q>${inline(s.quote)}</q>`:''}</div>`;
+      zoomables(inn);photoFit(inn);if(s.toc!==false)tocAdd(s.headline||s.title||'화보',s.kicker||'PICTORIAL',s.desc);}
     }
   }
   // 쪽번호 — 표지 다음 장이 2쪽
