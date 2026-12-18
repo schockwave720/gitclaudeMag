@@ -133,7 +133,12 @@ let PAGES=[],TOC=[];
 function page(kind,kicker,dark){const p=h('article','pg '+kind+(dark?' dark':''));const inn=h('div','pg-in');p.appendChild(inn);p._kicker=kicker;PAGES.push(p);return inn;}
 function tocAdd(title,kicker,desc){TOC.push({title,kicker,desc,page:PAGES.length-1});}
 function head(inn,kicker,title,lead){inn.insertAdjacentHTML('beforeend',`<div class="kicker">${esc(kicker||'')}</div><h3 class="t">${inline(title||'')}</h3>${lead?`<div class="lead">${inline(lead)}</div>`:''}`);}
-function photoFit(inn){const im=inn.querySelector('img.ph'),pg=inn.parentElement;if(!im)return;const fit=()=>{const r=im.naturalWidth/im.naturalHeight,R=pg.clientWidth/Math.max(1,pg.clientHeight);pg.classList.toggle('fill',r>0&&R>0&&Math.abs(r-R)/R<.28);if(r)pg.style.setProperty('--ar',r);};im.complete?fit():im.addEventListener('load',fit);addEventListener('resize',fit);}
+function photoFit(inn){const im=inn.querySelector('img.ph'),pg=inn.parentElement,cap=inn.querySelector('.cap');if(!im)return;
+  let box=null;if(cap){box=h('div','zbox');inn.insertBefore(box,cap);box.appendChild(cap);}
+  const fit=()=>{const r=im.naturalWidth/im.naturalHeight,R=pg.clientWidth/Math.max(1,pg.clientHeight);pg.classList.toggle('fill',r>0&&R>0&&Math.abs(r-R)/R<.28);if(r)pg.style.setProperty('--ar',r);
+    if(box&&r){const W=im.clientWidth,H=im.clientHeight;if(!W||!H)return;const cover=getComputedStyle(im).objectFit==='cover';let w=W,hh=H;if(!cover){if(W/H>r){w=H*r;}else{hh=W/r;}}
+      box.style.cssText=`position:absolute;left:${im.offsetLeft+(W-w)/2}px;top:${im.offsetTop+(H-hh)/2}px;width:${w}px;height:${hh}px;pointer-events:none`;
+      if(!cap.classList.contains('zoned')&&typeof gmApplyZone==='function')gmApplyZone(cap,im);}};im.complete?fit():im.addEventListener('load',fit);addEventListener('resize',fit);if(window.ResizeObserver)new ResizeObserver(()=>fit()).observe(im);}
 function zoomables(root){$$('img[data-z]',root).forEach(i=>{i.onclick=()=>lightbox(i.src,i.dataset.z);i.onerror=function(){this.style.background='#2a2328';this.removeAttribute('src');};});}
 
 function gaechu(key,seed,thr){
