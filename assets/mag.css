@@ -268,3 +268,14 @@ footer.site{text-align:center;font-size:11px;color:#5f5860;padding:30px 18px 60p
 .pg.feature .cap p{font-size:13.5px;line-height:1.7;color:#f1e9df;max-width:620px;font-weight:500}
 .pg.feature .cap .fc{margin-top:8px;display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:#cfc4bb}
 .pg.feature .cap .fc b{color:#ff7a95;font-weight:500}
+
+/* 화보 지면 — 글이 그림 아래쪽에 겹쳐 앉는다 */
+.pg.photo .cap{bottom:34px;padding:30% 6% 4%;background:linear-gradient(to bottom,transparent,rgba(0,0,0,.25) 35%,rgba(0,0,0,.8));text-shadow:0 2px 12px rgba(0,0,0,.55)}
+.pg.photo .cap .kk{display:inline-block;font-weight:800;font-size:13px;letter-spacing:.04em;color:#fff;padding-bottom:5px;border-bottom:2px solid #ff6f91;margin-bottom:10px}
+.pg.photo .cap h4{font-size:clamp(22px,3vw,40px);color:#fff;margin-bottom:8px;word-break:keep-all}
+.pg.photo .cap p{font-size:clamp(12.5px,1.1vw,15.5px);line-height:1.6;color:#fff;word-break:keep-all}
+.pg.photo .cap q{font-size:13px;margin:6px 0 0}
+.pg.photo.fill img.ph{object-fit:cover}.pg.photo.fill .ph-bg{display:none}
+.book:not(.spread) .pg.photo .pg-in{min-height:0;aspect-ratio:var(--ar,.7);max-height:none}
+.book:not(.spread) .pg.photo img.ph{object-fit:cover}
+.book:not(.spread) .pg.photo .ph-bg{display:none}

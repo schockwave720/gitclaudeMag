@@ -66,6 +66,7 @@ ${H.text}
 - Witty, literary, sharp. No greetings, no disclaimers, no moralizing, never explain the joke.
 THE PICTURE IS THE STAR; the words are a caption that bites. Per page: "kicker" (1-3 English words, caps), "headline" (Korean, ≤ 18 chars, a filthy hook), "quote" (≤ 25 chars, what the model whispers, in “ ”), "body" (the 논평: 60-160 Korean chars, 2-3 SHORT sentences, one paragraph — every sentence must land: 찰지게, 노골적, 비속, 음란, 웃기게. Long = FAILURE), "comments" (1-2 DC-style one-liners, ≤ 30 chars each).
 
+LAYOUT — PICTURE AND WORDS ARE ONE PAGE: the kicker, headline and 논평 are printed ON the picture, over its lower third (like a glossy magazine spread). So (1) compose every picture with the subject's face and the money shot in the upper two-thirds and calmer, darker space (floor, fabric, shadow, water) in the lower third; (2) write each headline and 논평 for THAT exact picture — name what the eye sees in it (the garment, the pose, the curve, the light), never generic lines that could sit on any photo; (3) the image itself still contains no text.
 PICTURE per page:
 - "orientation": ${forced?`always "${forced}" (owner forced it).`:'choose per composition — "portrait" for full-body fashion, "landscape" for wide scenes, rooms, two people or environment, "square" for close-ups and details. Mix them when the sequence benefits.'}
 - prompt_tags (NovelAI V5 — the default painter, so make this the strongest): start "very aesthetic, best quality, absurdres, no text", then count/subject tags (1girl / 1boy / mature female / adult…), then garment tags, the hottest pose and camera angle the topic allows, heat tags (${H.tags}), lighting, setting, then style${styleText?` — OWNER'S STYLE: ${styleText} (copy NAI artist tags verbatim at the very front)`:' (fashion editorial photography or refined illustration that suits the topic)'}. Emphasis only as 1.2::tag::.
@@ -258,11 +259,16 @@ function gsPage(out,d,sc,i){
   tb('📋 프롬프트','이 그림 프롬프트 복사',()=>{const eng=pg.engOf[d.pick[sc.slot]]||'nai';const nai=/^nai|civanima/.test(eng);const t=(d.plan.character_sheet&&!nai?d.plan.character_sheet+'\n':'')+(nai?sc.prompt_tags+(sc.negative?'\n\nNegative: '+sc.negative:''):sc.prompt_natural);navigator.clipboard.writeText(t||'').then(()=>showToast('📋 프롬프트 복사됨'));});
   pic.appendChild(tools);
   const th=document.createElement('div');th.className='gs-thumbs';th.hidden=true;pic.appendChild(th);
-  const tx=document.createElement('div');tx.className='gs-text';
+  // 화보 지면: 글은 그림 위 아래쪽에 앉힌다 (킥커·제목·논평). 인용과 댓글은 그림 밑 띠로.
   const head=sc.headline||sec.headline||sc.scene_ko||sc.slot;
-  tx.innerHTML=`<div class="kick">${gsEsc(sc.kicker||sec.kicker||(GS.mode==='issue'?sc.slot.toUpperCase():'PICTORIAL'))}</div><h3>${gsInline(head)}</h3>${(sc.quote||sec.quote)?`<q>${gsInline(sc.quote||sec.quote)}</q>`:''}<div class="body">${gsParas(sc.body||sec.body||sec.comment||'')}</div>${(sc.comments||[]).length?`<div class="cm">${sc.comments.map(c=>`<div><b>${gsEsc(c.nick||'ㅇㅇ')}</b><i>(${gsEsc(c.ip||'')})</i> ${gsInline(c.text)}<em>▲${c.up|0}</em></div>`).join('')}</div>`:''}<span class="pno">${i+2}</span>`;
-  el2.append(pic,tx);out.appendChild(el2);
-  const pg={el:el2,pic,th,engOf:{},show(u){const im=pic.querySelector('img.main')||(()=>{pic.querySelector('.wait')?.remove();pic.querySelector('.err')?.remove();const m=document.createElement('img');m.className='main';m.onclick=()=>showModal(m.src,safeName(`geollim_${sc.slot}`));pic.insertBefore(m,tools);return m;})();im.src=u;pic.querySelector('.bg').style.backgroundImage=`url("${u}")`;
+  const fr=document.createElement('div');fr.className='frame';
+  const ov=document.createElement('div');ov.className='gs-ov';
+  ov.innerHTML=`<div class="kick">${gsEsc(sc.kicker||sec.kicker||(GS.mode==='issue'?sc.slot.toUpperCase():'PICTORIAL'))}</div><h3>${gsInline(head)}</h3><div class="body">${gsParas(sc.body||sec.body||sec.comment||'')}</div><span class="pno">${String(i+2).padStart(3,'0')}</span>`;
+  fr.appendChild(ov);pic.insertBefore(fr,tools);
+  const tx=document.createElement('div');tx.className='gs-under';
+  tx.innerHTML=`${(sc.quote||sec.quote)?`<q>${gsInline(sc.quote||sec.quote)}</q>`:''}${(sc.comments||[]).length?`<div class="cm">${sc.comments.map(c=>`<div><b>${gsEsc(c.nick||'ㅇㅇ')}</b><i>(${gsEsc(c.ip||'')})</i> ${gsInline(c.text)}<em>▲${c.up|0}</em></div>`).join('')}</div>`:''}`;
+  el2.append(pic);if(tx.innerHTML)el2.append(tx);out.appendChild(el2);
+  const pg={el:el2,pic,th,engOf:{},show(u){const im=pic.querySelector('img.main')||(()=>{pic.querySelector('.wait')?.remove();pic.querySelector('.err')?.remove();const m=document.createElement('img');m.className='main';m.onclick=()=>showModal(m.src,safeName(`geollim_${sc.slot}`));fr.insertBefore(m,ov);fr.classList.add('has');return m;})();im.src=u;pic.querySelector('.bg').style.backgroundImage=`url("${u}")`;
     th.querySelectorAll('.t').forEach(t=>t.classList.toggle('on',t._u===u));}};
   return pg;
 }
