@@ -1,6 +1,6 @@
 /* GEOLLIM MAGAZINE — 리더 엔진 (빌드 없음, 정적 배포용)
    - content/issues.json 의 호수 목록 → content/<id>/meta.json 로 한 호를 그린다
-   - ?issue=issue_001 로 호수 지정, ?draft=1 은 편집국(studio.html)이 브라우저에 저장한 가제본
+   - ?issue=issue_001 로 호수 지정, ?draft=1 은 편집국(picbook 잡지책 모드)이 브라우저에 저장한 가제본
    - 표지에만 잡지 이름. 내지(.pg)에는 GEOLLIM/걸림을 절대 찍지 않는다 */
 (()=>{
 'use strict';
