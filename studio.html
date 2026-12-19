@@ -143,8 +143,8 @@ textarea.note{width:100%;background:var(--bg);border:1px solid var(--border);bor
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="assets/studio.css?v=20261219a">
-<link rel="stylesheet" href="assets/textfit.css?v=20261219a">
+<link rel="stylesheet" href="assets/studio.css?v=20261219c">
+<link rel="stylesheet" href="assets/textfit.css?v=20261219c">
 </head>
 <body>
 <header class="gs-bar">
@@ -397,6 +397,7 @@ textarea.note{width:100%;background:var(--bg);border:1px solid var(--border);bor
     </div>
     <div style="font-size:9px;font-weight:600;color:var(--dim);margin:4px 0 2px">⚕️ Hermes에서 쓰던 것</div>
     <div class="optgrid">
+      <label class="opt"><input type="checkbox" name="imgEng" value="muse2"> Meta Muse Image 2.0 (12/16 · 장당 $0.01)</label>
       <label class="opt"><input type="checkbox" name="imgEng" value="muse"> Meta Muse Image 1.0</label>
       <label class="opt"><input type="checkbox" name="imgEng" value="civzimg"> Civitai Z-Image Turbo</label>
       <label class="opt"><input type="checkbox" name="imgEng" value="civanima"> Civitai Anima (애니·태그)</label>
@@ -414,6 +415,11 @@ textarea.note{width:100%;background:var(--bg);border:1px solid var(--border);bor
       <label class="opt"><input type="checkbox" name="imgEng" value="poeseedream"> Poe Seedream 5.0 Pro</label>
       <label class="opt"><input type="checkbox" name="imgEng" value="poeideogram"> Poe Ideogram v3</label>
       <label class="opt"><input type="checkbox" name="imgEng" value="poeqwen"> Poe Qwen Image 2 Pro</label>
+      <label class="opt"><input type="checkbox" name="imgEng" value="poeflux2max"> Poe FLUX 2 Max</label>
+      <label class="opt"><input type="checkbox" name="imgEng" value="poeflux2flash"> Poe FLUX 2 Flash (빠름)</label>
+      <label class="opt"><input type="checkbox" name="imgEng" value="poekontext"> Poe FLUX Kontext Pro</label>
+      <label class="opt"><input type="checkbox" name="imgEng" value="poenano2"> Poe Nano Banana 2</label>
+      <label class="opt"><input type="checkbox" name="imgEng" value="webpaint"> 🌐 웹 화가 (ChatGPT·Gemini·Grok·Meta 구독 · API 0원 · 손으로 붙여넣기)</label>
     </div>
     <div id="customEngWrap"></div>
     <div style="margin-top:8px;padding:8px;border:1px dashed var(--border);border-radius:6px">
@@ -547,7 +553,6 @@ const PROVIDERS = {
     {id:'grk43',name:'Grok 4.3 (1M ctx·저가)',m:'grok-4.3',tag:'fast'},
   ]},
   meta:{name:'♾️ Meta Model API',color:'meta',apiType:'openai',baseUrl:'https://api.meta.ai/v1',keyId:'meta',vision:true,models:[
-    {id:'meta-muse13c',name:'Muse Spark 1.3 Contributor $0.10/0.20 (학습 제공)',m:'muse-spark-1.3-contributor',tag:'fast',vision:true,re:true},
     {id:'meta-muse13',name:'Muse Spark 1.3 $1.25/4.25 (비학습)',m:'muse-spark-1.3',tag:'best',vision:true,re:true},
   ]},
   deepseek:{name:'💰 DeepSeek',color:'deepseek',apiType:'openai',baseUrl:'https://api.deepseek.com/v1',keyId:'deepseek',vision:false,models:[
@@ -568,7 +573,6 @@ const PROVIDERS = {
     {id:'or-grk47',name:'Grok 4.7 $2/6',m:'x-ai/grok-4.7',tag:'hot',vision:true,re:true},
     {id:'or-gem4h',name:'Gemini 4 Hydrogen $1.5/7.5',m:'google/gemini-4-hydrogen',tag:'hot',vision:true,re:true},
     {id:'or-qw38max',name:'Qwen3.8 Max 0902 $2/6',m:'qwen/qwen3.8-max-0902',tag:'hot',vision:true,re:true},
-    {id:'or-muse13c',name:'Muse Spark 1.3 Contributor (9/2) $0.10/0.20 ·학습제공',m:'meta/muse-spark-1.3-contributor',tag:'fast',vision:true,re:true},
     {id:'or-muse13',name:'Meta Muse Spark 1.3 (9/2) $1.25/4.25',m:'meta/muse-spark-1.3',tag:'new',vision:true,re:true},
     {id:'or-fugumax',name:'Sakana Fugu Max (9/11) $2/6',m:'sakana/fugu-max',tag:'new',vision:true,re:true},
     {id:'or-glm53f',name:'GLM 5.3 Flash (8/26) $0.15/0.5',m:'z-ai/glm-5.3-flash',tag:'fast',vision:true,re:true},
@@ -586,11 +590,7 @@ const PROVIDERS = {
   zai:{name:'🇿 Z.ai GLM',color:'openrouter',apiType:'openai',baseUrl:'https://api.z.ai/api/paas/v4',keyId:'zai',vision:true,models:[]},
   minimax:{name:'🔷 MiniMax',color:'openrouter',apiType:'openai',baseUrl:'https://api.minimax.io/v1',keyId:'minimax',vision:false,models:[]},
   mistral:{name:'🌬️ Mistral',color:'openrouter',apiType:'openai',baseUrl:'https://api.mistral.ai/v1',keyId:'mistral',vision:true,models:[]},
-  sambanova:{name:'🐘 SambaNova',color:'openrouter',apiType:'openai',baseUrl:'https://api.sambanova.ai/v1',keyId:'sambanova',vision:false,models:[
-    {id:'sn-dsv31',name:'DeepSeek V3.1 (SambaNova)',m:'DeepSeek-V3.1',tag:'fast'},
-    {id:'sn-mm27',name:'MiniMax M2.7 (SambaNova)',m:'MiniMax-M2.7',tag:'new'},
-    {id:'sn-gptoss',name:'GPT-OSS 120B (SambaNova)',m:'gpt-oss-120b',tag:'fast'},
-  ]},
+  sambanova:{name:'🐘 SambaNova',color:'openrouter',apiType:'openai',baseUrl:'https://api.sambanova.ai/v1',keyId:'sambanova',vision:false,models:[]}, // 브라우저 직접 호출 불가 — SambaNova API는 CORS를 안 연다 (공식 포럼 답변). 키는 보관만 (Hermes 서버용)
   arcee:{name:'🧪 Arcee',color:'openrouter',apiType:'openai',baseUrl:'https://api.arcee.ai/api/v1',keyId:'arcee',vision:false,fill:6,models:[]}, // 모델은 첫 레이더 점검 때 /models 상위 6개로 채움
 };
 // 🔌 붙여넣기로 만든 'OpenAI 호환 주소' 회사들 복원
@@ -620,7 +620,7 @@ const API_KEYS_CONFIG=[
   {id:'zai',label:'🇿 Z.ai (GLM)',placeholder:'키'},
   {id:'minimax',label:'🔷 MiniMax',placeholder:'키'},
   {id:'mistral',label:'🌬️ Mistral',placeholder:'키'},
-  {id:'sambanova',label:'🐘 SambaNova (큐레이터 · DeepSeek V3.1 등)',placeholder:'키'},
+  {id:'sambanova',label:'🐘 SambaNova (보관만 · 브라우저에선 CORS로 막혀 편집장 불가)',placeholder:'키'},
   {id:'arcee',label:'🧪 Arcee (큐레이터 · 레이더가 모델 채움)',placeholder:'키'},
   {id:'krea',label:'🖍️ Krea (화가 · Krea 3) — account_id:secret',placeholder:'id:secret'},
   {id:'elevenlabs',label:'🔊 ElevenLabs (논평 읽어주기)',placeholder:'sk_...'},
@@ -914,7 +914,7 @@ function parseCuratorJSON(raw){
 }
 
 // ===== 이미지 엔진 =====
-const IMG_LABELS={rpzimage:'RunPod Z-Image Turbo',rpsemireal:'RunPod SemiRealMM v5',rpprimelust:'RunPod PrimeLust MOSS',rpyogi:'RunPod Yogi MOSS v2',rpdirtymoss:'RunPod Dirty-Moss V2',nai45c:'NovelAI V4.5 Curated',gemflash:'Gemini 3.1 Flash Image',poeflux2:'Poe FLUX 2 Pro',poeseedream:'Poe Seedream 5.0 Pro',poeideogram:'Poe Ideogram v3',poeqwen:'Poe Qwen Image 2 Pro',muse:'Meta Muse Image 1.0',civzimg:'Civitai Z-Image Turbo',civanima:'Civitai Anima',krea3:'Krea 3',nai:'NovelAI V5 Full',nai5c:'NovelAI V5 Curated',nai5m:'NovelAI V5 Full 절약',nai45:'NovelAI V4.5 Full',nanobana3:'NanoBanana 3',nanobana21:'NanoBanana 2.1',nanobana2lite:'NanoBanana 2 Lite',nanobanapro:'NanoBanana Pro',gpt:'GPT Image 2.6 Flare',gptpro:'GPT Image 2.6 Sunburst',grok:'Grok Imagine 2.0',grokpro:'Grok Imagine 2.0 고화질'};
+const IMG_LABELS={rpzimage:'RunPod Z-Image Turbo',rpsemireal:'RunPod SemiRealMM v5',rpprimelust:'RunPod PrimeLust MOSS',rpyogi:'RunPod Yogi MOSS v2',rpdirtymoss:'RunPod Dirty-Moss V2',nai45c:'NovelAI V4.5 Curated',gemflash:'Gemini 3.1 Flash Image',poeflux2:'Poe FLUX 2 Pro',poeseedream:'Poe Seedream 5.0 Pro',poeideogram:'Poe Ideogram v3',poeqwen:'Poe Qwen Image 2 Pro',poeflux2max:'Poe FLUX 2 Max',poeflux2flash:'Poe FLUX 2 Flash',poekontext:'Poe FLUX Kontext Pro',poenano2:'Poe Nano Banana 2',webpaint:'🌐 웹 화가 (구독)',muse2:'Meta Muse Image 2.0',muse:'Meta Muse Image 1.0',civzimg:'Civitai Z-Image Turbo',civanima:'Civitai Anima',krea3:'Krea 3',nai:'NovelAI V5 Full',nai5c:'NovelAI V5 Curated',nai5m:'NovelAI V5 Full 절약',nai45:'NovelAI V4.5 Full',nanobana3:'NanoBanana 3',nanobana21:'NanoBanana 2.1',nanobana2lite:'NanoBanana 2 Lite',nanobanapro:'NanoBanana Pro',gpt:'GPT Image 2.6 Flare',gptpro:'GPT Image 2.6 Sunburst',grok:'Grok Imagine 2.0',grokpro:'Grok Imagine 2.0 고화질'};
 const ORI={
   landscape:{gemini:'16:9',gpt:'1536x1024',grok:'16:9',nai:[1216,832]},
   portrait:{gemini:'2:3',gpt:'1024x1536',grok:'2:3',nai:[832,1216]},
@@ -932,6 +932,7 @@ async function genImage(eng,scene,ori,signal){
     case 'gptpro': return genGPT(scene.prompt_natural,'gpt-image-2.6-sunburst',o.gpt,signal);
     case 'grok': return genGrok(scene.prompt_natural,'low',o.grok,signal);
     case 'grokpro': return genGrok(scene.prompt_natural,'medium',o.grok,signal);
+    case 'muse2': return genMeta(scene.prompt_natural,'muse-image-2.0',o.gpt,signal);
     case 'muse': return genMeta(scene.prompt_natural,'muse-image-1.0',o.gpt,signal);
     case 'civzimg': return genCustom({id:'civzimg',kind:'civitai',model:'eco:zImage:turbo',keyId:'civitai',dialect:'natural',label:'Civitai Z-Image'},scene,ori,signal);
     case 'civanima': return genCustom({id:'civanima',kind:'civitai',model:'eco:anima',keyId:'civitai',dialect:'tags',label:'Civitai Anima'},scene,ori,signal);
@@ -948,6 +949,10 @@ async function genImage(eng,scene,ori,signal){
     case 'poeseedream': return genPoe(scene,'seedream-5.0-pro',signal);
     case 'poeideogram': return genPoe(scene,'ideogram-v3',signal);
     case 'poeqwen': return genPoe(scene,'qwen-image-2-pro',signal);
+    case 'poeflux2max': return genPoe(scene,'flux-2-max',signal);
+    case 'poeflux2flash': return genPoe(scene,'flux-2-flash',signal);
+    case 'poekontext': return genPoe(scene,'flux-kontext-pro',signal);
+    case 'poenano2': return genPoe(scene,'nano-banana-2',signal);
   }
   {const x=xEngs().find(y=>y.id===eng);if(x)return genCustom(x,scene,ori,signal);}
   throw new Error('알 수 없는 엔진 — 떼어진 화가일 수 있다');
@@ -2161,12 +2166,13 @@ function init(){
 }
 init();
 </script>
-<script src="assets/textfit.js?v=20261219a"></script>
-<script src="assets/runpod-workflows.js?v=20261219a"></script>
-<script src="assets/studio-engines.js?v=20261219a"></script>
-<script src="assets/studio-mag.js?v=20261219a"></script>
-<script src="assets/studio-ui.js?v=20261219a"></script>
-<script src="assets/studio-mat.js?v=20261219a"></script>
-<script src="assets/studio-link.js?v=20261219a"></script>
+<script src="assets/textfit.js?v=20261219c"></script>
+<script src="assets/runpod-workflows.js?v=20261219c"></script>
+<script src="assets/studio-engines.js?v=20261219c"></script>
+<script src="assets/studio-mag.js?v=20261219c"></script>
+<script src="assets/studio-ui.js?v=20261219c"></script>
+<script src="assets/studio-mat.js?v=20261219c"></script>
+<script src="assets/studio-web.js?v=20261219c"></script>
+<script src="assets/studio-link.js?v=20261219c"></script>
 </body>
 </html>

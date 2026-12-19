@@ -149,3 +149,14 @@ body.gs-bare .gs-chip[data-adult="0"]{opacity:.35;text-decoration:line-through}
 .gs-ctitle{font-family:'Noto Serif KR',serif;font-size:18px;color:#fff;margin-bottom:6px}.gs-ctitle b{font-family:inherit;font-size:11px;letter-spacing:.2em;color:#ff7a95;margin-right:8px;font-weight:700}
 .gs-cbody p{margin:0 0 4px;line-height:1.6}
 #gsComicOpts{flex-wrap:wrap;gap:6px;margin-top:6px}#gsComicOpts .gs-in{width:auto;max-width:200px}
+
+/* 🌐 웹 구독 모드 */
+.gs-web,.gs-webpaint{border:1px dashed #E8C98A;background:rgba(232,201,138,.06);padding:14px 16px;margin:6px 0 14px;font-size:13px;color:#e9e1d6;line-height:1.7}
+.gs-webpaint{position:relative;max-width:560px;margin:20px auto;z-index:2}
+.gs-webhd{color:#E8C98A;font-weight:700;margin-bottom:6px}
+.gs-web ol{margin:0 0 8px 18px}.gs-web textarea{width:100%;min-height:120px}
+.gs-webbtn{display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border:1px solid #6e1028;border-radius:3px;color:#E8C98A;text-decoration:none;font-size:12px}
+.gs-webbtn:hover{background:#6e1028;color:#fff}
+.gs-webdrop{margin-top:10px;border:2px dashed #6e1028;padding:26px 12px;text-align:center;cursor:text;color:#cfc4bb}
+.gs-webdrop.over,.gs-webdrop:focus{border-color:#E8C98A;outline:none;background:rgba(232,201,138,.08)}
+.gs-weberr{color:#f87171;font-size:12px;margin-left:8px}
