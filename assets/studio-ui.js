@@ -128,7 +128,7 @@ function gsPresets(){
   GS_PRESETS.forEach(p=>{if(seen.has(p.id))return;seen.add(p.id);if(!have.find(x=>x.id===p.id)){have.push({...p});add++;}});
   GSLS.set('presetsSeen',[...seen]);if(add){localStorage.setItem(XENG_KEY,JSON.stringify(have));xEngRender();}
 }
-function gsEngKey(v){if(/^rp/.test(v))return 'runpod';if(/^poe/.test(v))return 'poe';if(v==='gemflash')return 'gemini';if(/^gm_venice/.test(v))return 'venice';if(/^nai/.test(v))return 'novelai';if(/^nanobana/.test(v))return 'gemini';if(/^gpt/.test(v))return 'openai';if(/^grok/.test(v))return 'xai';if(/^civ/.test(v))return 'civitai';if(v==='krea3')return 'krea';const x=(typeof xEngs==='function'?xEngs():[]).find(y=>y.id===v);return x?.keyId||'';}
+function gsEngKey(v){if(v==='webpaint')return '';if(/^rp/.test(v))return 'runpod';if(/^poe/.test(v))return 'poe';if(v==='gemflash')return 'gemini';if(/^gm_venice/.test(v))return 'venice';if(/^nai/.test(v))return 'novelai';if(/^nanobana/.test(v))return 'gemini';if(/^gpt/.test(v))return 'openai';if(/^grok/.test(v))return 'xai';if(/^civ/.test(v))return 'civitai';if(v==='krea3')return 'krea';const x=(typeof xEngs==='function'?xEngs():[]).find(y=>y.id===v);return x?.keyId||'';}
 function gsEngines(){
   const box=gs$('gsEngines');box.replaceChildren();const want=new Set(GSLS.get('engines',['nai']));let last='';
   document.querySelectorAll('#engineRoom input[name="imgEng"]').forEach(inp=>{
@@ -147,13 +147,14 @@ function gsSaveEng(){const on=[...document.querySelectorAll('#engineRoom input[n
 function gsCurators(){
   const sel=gs$('gsCurator');sel.replaceChildren();const labs=[...document.querySelectorAll('#engineRoom .model-cb')];
   labs.forEach(l=>{const p=PROVIDERS[l.dataset.pid];const o=document.createElement('option');o.value=l.dataset.pid+'|'+l.dataset.mid;o.textContent=`${p?.name||l.dataset.pid} · ${(l.childNodes[1]?.textContent||l.dataset.mid).trim()}`;sel.appendChild(o);});
+  if(typeof GM_WEB_CUR!=='undefined')sel.prepend(new Option('🌐 웹 편집장 — ChatGPT·Gemini·Claude·Meta·Grok 구독 (API 0원, 복사·붙여넣기)','web|web'));
   const keep=GSLS.get('curator','');const pick=labs.find(l=>l.dataset.pid+'|'+l.dataset.mid===keep)||labs.find(l=>l.dataset.pid==='gemini')||labs[0];
-  if(pick)sel.value=pick.dataset.pid+'|'+pick.dataset.mid;
+  if(keep==='web|web')sel.value='web|web';else if(pick)sel.value=pick.dataset.pid+'|'+pick.dataset.mid;
   sel.onchange=()=>{GSLS.set('curator',sel.value);};
   const s2=gs$('gsCurator2');if(s2){s2.replaceChildren(new Option('— 없음 (혼자 쓴다) —',''),...[...sel.options].map(o=>new Option(o.textContent,o.value)));
     const k2=GSLS.get('curator2','');s2.value=[...s2.options].some(o=>o.value===k2)?k2:'';s2.onchange=()=>GSLS.set('curator2',s2.value);}
 }
-function gsCurOf(v){const [pid,mid]=(v||'').split('|');const prov=PROVIDERS[pid];const model=prov?.models.find(m=>m.id===mid);return model?{pid,prov,model}:null;}
+function gsCurOf(v){if(v==='web|web'&&typeof GM_WEB_CUR!=='undefined')return GM_WEB_CUR;const [pid,mid]=(v||'').split('|');const prov=PROVIDERS[pid];const model=prov?.models.find(m=>m.id===mid);return model?{pid,prov,model}:null;}
 function gsCuratorList(){const a=gsCurOf(gs$('gsCurator').value),v2=gs$('gsCurator2')?.value,b=v2&&v2!==gs$('gsCurator').value?gsCurOf(v2):null;return [a,b].filter(Boolean);}
 function gsCurator(){const [pid,mid]=gs$('gsCurator').value.split('|');const prov=PROVIDERS[pid];const model=prov?.models.find(m=>m.id===mid);return model?{pid,prov,model}:null;}
 function gsSeg(id,fn){const w=gs$(id);w.querySelectorAll('button').forEach(b=>b.onclick=()=>{w.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset);});}
@@ -218,6 +219,7 @@ async function gsRun(preset){
     let plan;
     try{
       if(preset)plan=JSON.parse(JSON.stringify(preset));
+      else if(cur.pid==='web'){wait.textContent='🌐 웹 편집장의 답을 기다린다…';plan=await gsWebCurator(seed,box,signal);}
       else{try{plan=await callCurator(cur.pid,cur.model,seed,signal);}
       catch(e){if(signal.aborted)throw e;plan=await callCurator(cur.pid,cur.model,seed,signal,RAW_RETRY);}}
     }catch(e){wait.outerHTML=`<div class="gs-err">❌ 편집장 ${gsEsc(cur.model.name)}: ${gsEsc(e.message)}<br><small>다른 편집장을 고르거나 ⚙️ 엔진실에서 키를 확인해라.</small></div>`;return;}
@@ -295,7 +297,7 @@ async function gsShoot(d,sc,eng,pg,signal,adopt){
   const lbl=engLabel(eng);
   if(adopt){pg.pic.querySelector('.tools').style.opacity='.5';showToast('🔄 '+lbl+' 다시 찍는 중');}
   try{
-    const url=await genImage(eng,sc,magOri(sc,d.plan.orientation),signal||new AbortController().signal);
+    const url=eng==='webpaint'?await gsWebPaint({...sc,orientation:magOri(sc,d.plan.orientation)},pg,signal):await genImage(eng,sc,magOri(sc,d.plan.orientation),signal||new AbortController().signal);
     if(!(GS.ds||[GS.d]).includes(d))return;
     (d.cands[sc.slot]=d.cands[sc.slot]||[]).push(url);pg.engOf[url]=eng;
     if(typeof LIGHT!=='undefined')LIGHT.push({src:url,fname:safeName(`geollim_${sc.slot}_${eng}`)});
