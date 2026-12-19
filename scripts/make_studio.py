@@ -7,12 +7,16 @@ s=open(src,encoding='utf-8').read()
 def rep(a,b,count=1):
     global s
     n=s.count(a)
-    assert n>=1,('missing',a[:80])
-    if count==1: assert n==1,('multi',n,a[:80])
+    if os.environ.get('DRY'):
+        if n<1 or (count==1 and n!=1): print('MISS' if n<1 else 'MULTI',n,repr(a[:140]))
+        if n<1: return
+    else:
+        assert n>=1,('missing',a[:80])
+        if count==1: assert n==1,('multi',n,a[:80])
     s=s.replace(a,b) if count!=1 else s.replace(a,b,1)
-rep('<title>그림책제조기 v1216-2 | PicBook Maker</title>','<title>걸림 편집국 | GEOLLIM Studio</title>\n<meta name="robots" content="noindex, nofollow">\n<meta name="rating" content="adult">')
-rep('<h1>📖 그림책<span>제조기</span> <span style="font-size:11px;color:var(--dim);font-weight:400">v1216-2 · 🔒 키 금고</span></h1>',
-    '<h1>✒️ 걸림 <span>편집국</span> <span style="font-size:11px;color:var(--dim);font-weight:400">GEOLLIM Studio · picbook v1216-2 엔진 · 🔒 키 금고 공유</span></h1>')
+rep('<title>그림책제조기 v1218 | PicBook Maker</title>','<title>걸림 편집국 | GEOLLIM Studio</title>\n<meta name="robots" content="noindex, nofollow">\n<meta name="rating" content="adult">')
+rep('<h1>📖 그림책<span>제조기</span> <span style="font-size:11px;color:var(--dim);font-weight:400">v1218 · 🎞️ 만화 콘티</span></h1>',
+    '<h1>✒️ 걸림 <span>편집국</span> <span style="font-size:11px;color:var(--dim);font-weight:400">GEOLLIM Studio · picbook v1218 엔진 · 🔒 키 금고 공유</span></h1>')
 rep('<p class="sub">씨앗 한 톨(단어·주제·사진) → 큐레이터가 해석·논평·영문 프롬프트 집필 → 화가(이미지 모델)가 그린다 → 클릭 한 번으로 Google Drive</p>',
     '<p class="sub">기획 씨앗 → 큐레이터(텍스트 AI)가 한 호 전체를 딴지·디씨풍으로 집필 + 화보 프롬프트 → 화가들이 표지 3종·룩북·화보를 찍는다 → 📖 가제본 · 📦 ZIP · 🚀 GitHub &nbsp;|&nbsp; <a href="index.html" style="color:var(--accent)">← 잡지로</a></p>')
 # GitHub 토큰 칸
@@ -27,10 +31,10 @@ seg=s[a:b].replace('max_tokens=8000','max_tokens=16000').replace('max_completion
 s=s[:a]+seg+s[b:]
 rep("const TIMEOUT={text:90000,image:150000};","const TIMEOUT={text:300000,image:150000};")
 # runAll 연결
-rep("    const ori=oriSel==='auto'?plan.orientation:oriSel;\n","    const ori=oriSel==='auto'?plan.orientation:oriSel;\n    const MK=magBegin(plan,model,prov,gal);\n")
-rep("genImage(eng,scene,ori,signal).then(url=>{","genImage(eng,scene,magOri(scene,ori),signal).then(url=>{")
-rep("mountImage(slot,url,{eng,scene,ori,title,fname,label:engLabel(eng)+(count>1?' #'+(k+1):'')});",
-    "mountImage(slot,url,{eng,scene,ori:magOri(scene,ori),title,fname,label:engLabel(eng)+(count>1?' #'+(k+1):'')});magImg(MK,scene,url,slot);")
+rep("    const ori=oriSel==='auto'?plan.orientation:oriSel;\n","    const ori=oriSel==='auto'?plan.orientation:oriSel;\n    window.GM_MK=magBegin(plan,model,prov,gal);\n")
+rep("genImage(eng,scene,ori,ctx.signal).then(url=>{","genImage(eng,scene,magOri(scene,ori),ctx.signal).then(url=>{")
+rep("mountImage(slot,url,{eng,scene,ori,title,fname,label:engLabel(eng)+(ctx.count>1?' #'+(k+1):'')});",
+    "mountImage(slot,url,{eng,scene,ori:magOri(scene,ori),title,fname,label:engLabel(eng)+(ctx.count>1?' #'+(k+1):'')});magImg(window.GM_MK,scene,url,slot);")
 rep("const title=(plan.title||'무제')+(plan.scenes.length>1?` — ${si+1}/${plan.scenes.length} ${scene.scene_ko||''}`:'');",
     "const title=(plan.title||'무제')+` — ${scene.slot||si+1} ${scene.scene_ko||''}`;")
 rep("{const say=si===0&&plan.commentary?plan.commentary:scene.scene_ko;","{const say=scene.scene_ko;")
@@ -40,7 +44,7 @@ rep('<div class="card">\n  <div class="card-hdr"><span class="card-title">📚 �
 UI=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'studio-ui.html'),encoding='utf-8').read()
 rep('<body>\n<div class="wrap">','<body>\n'+UI+'\n<div id="engineRoom" class="engine-room" hidden>\n<div class="wrap">')
 rep('<div class="toast" id="toast"></div>','</div><!-- /engineRoom -->\n<div class="toast" id="toast"></div>')
-rep('</head>','<link rel="stylesheet" href="assets/studio.css?v=20261218b">\n<link rel="stylesheet" href="assets/textfit.css?v=20261218b">\n</head>')
+rep('</head>','<link rel="stylesheet" href="assets/studio.css?v=20261219a">\n<link rel="stylesheet" href="assets/textfit.css?v=20261219a">\n</head>')
 rep('''<textarea class="seed" id="seed" placeholder="주제, 단어, 시 한 줄, 장면 묘사… 아무거나.''','''<textarea class="seed" id="seed" placeholder="이번 호 기획 씨앗 — 테마 한 줄이면 된다.''')
 s=re.sub(r'예\) 비 오는 날 척추 수술실[^"]*"','예) 장마 특집: 젖은 실크와 우산 아래의 선 / 한복×란제리 2탄: 배자와 가터 / 오피스룩 특집: 단추 아홉 개의 밤"',s,count=1)
 rep('🖼️ 제조 시작','📰 이번 호 찍기',count=0)
@@ -79,6 +83,6 @@ rep("input:{engine:'sdcpp',ecosystem:eco,operation:'createImage',model:air,promp
 
 # NovelAI V4.5 Curated
 rep('<label class="opt"><input type="checkbox" name="imgEng" value="nai45"> NovelAI V4.5 Full (옛맛)</label>','<label class="opt"><input type="checkbox" name="imgEng" value="nai45"> NovelAI V4.5 Full (옛맛)</label>\n      <label class="opt"><input type="checkbox" name="imgEng" value="nai45c"> NovelAI V4.5 Curated (옛맛·얌전)</label>')
-rep('</body>','<script src="assets/textfit.js?v=20261218b"></script>\n<script src="assets/runpod-workflows.js?v=20261218b"></script>\n<script src="assets/studio-engines.js?v=20261218b"></script>\n<script src="assets/studio-mag.js?v=20261218b"></script>\n<script src="assets/studio-ui.js?v=20261218b"></script>\n<script src="assets/studio-mat.js?v=20261218b"></script>\n<script src="assets/studio-link.js?v=20261218b"></script>\n</body>')
+rep('</body>','<script src="assets/textfit.js?v=20261219a"></script>\n<script src="assets/runpod-workflows.js?v=20261219a"></script>\n<script src="assets/studio-engines.js?v=20261219a"></script>\n<script src="assets/studio-mag.js?v=20261219a"></script>\n<script src="assets/studio-ui.js?v=20261219a"></script>\n<script src="assets/studio-mat.js?v=20261219a"></script>\n<script src="assets/studio-link.js?v=20261219a"></script>\n</body>')
 open(dst,'w',encoding='utf-8').write(s)
 print('ok',len(s))

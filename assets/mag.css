@@ -279,3 +279,4 @@ footer.site{text-align:center;font-size:11px;color:#5f5860;padding:30px 18px 60p
 .book:not(.spread) .pg.photo .pg-in{min-height:0;aspect-ratio:var(--ar,.7);max-height:none}
 .book:not(.spread) .pg.photo img.ph{object-fit:cover}
 .book:not(.spread) .pg.photo .ph-bg{display:none}
+.pg.photo.comic .zbox,.pg.photo.comic .cap{display:none}.pg.photo.comic img.ph{object-fit:contain!important}

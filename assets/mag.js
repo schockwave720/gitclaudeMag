@@ -225,7 +225,7 @@ async function build(){
       tocAdd(s.title,s.kicker||"READERS' CORNER",s.desc);
       if(s.ads&&s.ads.length){const ai=page('ads','ADVERTORIAL',true);ai.insertAdjacentHTML('beforeend',s.ads.map(a=>`<div class="ad">${a.img?`<img data-z="${esc(a.brand)}" src="${esc(img(a.img))}" style="width:100%;max-height:340px;object-fit:cover;margin-bottom:12px">`:''}<div class="brand">${esc(a.brand)}</div><div class="copy">${inline(a.copy)}</div><div class="sub">${inline(a.sub||'')}</div></div>`).join(''));zoomables(ai);}
       break;}
-    case 'feature':{const ph=page('photo feature',s.kicker||'PICTORIAL');
+    case 'feature':{const ph=page('photo feature'+(s.comic?' comic':''),s.kicker||'PICTORIAL');
       ph.innerHTML=`<div class="ph-bg" style="background-image:url('${esc(img(s.img))}')"></div><img class="ph" data-z="${esc(s.headline||'')}" src="${esc(img(s.img))}" alt=""><div class="cap"><div class="kk">${esc(s.kicker||'')}</div><h4>${inline(s.headline||'')}</h4>${s.body?`<p>${inline(String(s.body).replace(/\n+/g,' '))}</p>`:''}${s.quote?`<q>${inline(s.quote)}</q>`:''}${(s.comments||[]).length?`<div class="fc">${s.comments.slice(0,2).map(c=>`<span>${esc(c.nick||'ㅇㅇ')}(${esc(c.ip||'')}) ${inline(c.text)} <b>▲${c.up|0}</b></span>`).join('')}</div>`:''}</div>`;
       photoFit(ph);
       zoomables(ph);tocAdd(s.headline||'피처',s.kicker||'FEATURE',s.desc);break;}

@@ -30,6 +30,19 @@
     </div>
 
     <div class="gs-field">
+      <label>🎞️ 만화 콘티 <small>— NovelAI 전용 · 그림 한 장 = 만화 한 쪽, 인물은 칸마다 따로</small></label>
+      <div class="gs-seg" id="gsComic">
+        <button data-comic="off">끔 <small>화보</small></button><button data-comic="color">컬러 만화</button><button data-comic="mono">흑백 스크린톤</button>
+      </div>
+      <div class="gs-row" id="gsComicOpts" hidden>
+        <span>칸</span><select id="gsComicLayout" class="gs-in"></select>
+        <span>말풍선</span><select id="gsComicBubble" class="gs-in"><option value="ja">일본어 대사</option><option value="blank">빈 말풍선</option><option value="none">없음</option></select>
+        <span>방향</span><select id="gsComicOrder" class="gs-in"><option value="rtl">오→왼</option><option value="ltr">왼→오</option></select>
+      </div>
+      <div class="gs-row"><button class="gs-btn" id="gsCardBtn" type="button">📥 카드 불러오기</button><small class="gs-civst">콘티 JSON · 🃏 카드 PNG · NovelAI가 만든 PNG → 편집장 건너뛰고 그 레시피 그대로 찍는다</small><input type="file" id="gsCardFile" accept=".json,.png,application/json,image/png" hidden></div>
+    </div>
+
+    <div class="gs-field">
       <label>수위 <small>— 순화 없음. 미성년·실존인물만 절대 금지</small></label>
       <div class="gs-seg" id="gsHeat">
         <button data-heat="hot" class="on">🔥🔥 진하게 <small>속옷 입힌 채 끝까지</small></button>

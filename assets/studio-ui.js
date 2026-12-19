@@ -39,6 +39,14 @@ ${bare?'LEVEL 노골: lingerie falling off, topless, bare breasts and nipples, n
   };
 }
 /* ── 프롬프트: 판 짜기에 따라 갈린다 ── */
+// 🎞️ NovelAI V5 인물 칸 + 만화 콘티 (picbook v1218 · novelai-storyboard-skill 이식분을 그대로 쓴다)
+function gsComic(){return typeof comicOn==='function'&&comicOn();}
+function gsNaiBlock(){
+  if(typeof naiCfg!=='function')return '';const chars=naiCfg().chars;
+  const ch=chars?`\n- characters (NovelAI V5 character prompts): when a page shows TWO OR MORE distinct people, split them. prompt_tags then keeps only the shared parts — quality tags, count tags (2girls, 1boy…), setting, lighting, composition, style. Each character gets its own entry: "tags" = that one character only (adult, hair, eyes, body, outfit, expression, pose, action; interactions as source#hug / target#hug / mutual#holding hands), "negative" = things to keep off THAT character (may be empty), "pos" = 5x5 grid A(left)…E(right) + 1(top)…5(bottom), C3 = center. Never repeat a character's tags in prompt_tags. Emotion as visible anatomy (eyebrows, eyelids, gaze, mouth, head tilt, hands), not labels. ${gsComic()?'':'With zero or one character, "characters" is an empty array.'} Add "characters":[...] to each scene object.`:'';
+  const cm=gsComic()&&typeof comicBlock==='function'?'\n'+comicBlock()+'\nIn comic mode the page IS the manga page: the speech bubbles carry the dialogue; the kicker, headline and 논평 are still written but are printed BELOW the page, not on it — so there is no need to leave empty space for them. Add "layout":{...} to each scene object.':'';
+  return ch+cm;
+}
 function buildMagPrompt(){return GS.mode==='issue'?buildIssuePrompt():buildSpreadPrompt(typeof gsMatN==='function'?gsMatN():GS.n);}
 function buildSpreadPrompt(n){
   const instr=gs$('cInstr2').value.trim()||GS_DEFAULT_VOICE;const styleText=gs$('styleText2').value.trim();
@@ -72,7 +80,7 @@ PICTURE per page:
 - prompt_tags (NovelAI V5 — the default painter, so make this the strongest): start "very aesthetic, best quality, absurdres, no text", then count/subject tags (1girl / 1boy / mature female / adult…), then garment tags, the hottest pose and camera angle the topic allows, heat tags (${H.tags}), lighting, setting, then style${styleText?` — OWNER'S STYLE: ${styleText} (copy NAI artist tags verbatim at the very front)`:' (fashion editorial photography or refined illustration that suits the topic)'}. Emphasis only as 1.2::tag::.
 - prompt_natural: 60-120 English words for GPT Image / Gemini / Grok / others: subject → garment → pose → setting → light → lens → mood.${styleText?` Honor the owner's style: ${styleText}.`:''}
 - negative: "${H.neg}${GS.body==='slim'?'':', skinny, thin thighs, narrow hips, flat ass, thigh gap'}".
-- No text, letters or logos inside the image.
+- No text, letters or logos inside the image.${gsNaiBlock()}
 
 OUTPUT: valid JSON only, no markdown fences:
 {"title":"이 피처의 제목(한국어)","tagline":"한 줄","commentary":"편집장 기획 노트 1-2문장","character_sheet":"...","orientation":"portrait","scenes":[${slots.map((s,i)=>`{"n":${i+1},"slot":"${s}","orientation":"...","kicker":"...","headline":"...","quote":"“...”","body":"...","comments":[{"nick":"ㅇㅇ","ip":"118.235","text":"...","up":12}],"scene_ko":"장면 한 줄","prompt_tags":"...","prompt_natural":"...","negative":"..."}`).join(',')}]}
@@ -100,7 +108,7 @@ function gsFeatureIssue(plan){
   return {id:'issue_'+no,issue:'ISSUE '+no,date:new Date().toLocaleDateString('en-US',{year:'numeric',month:'long'}).toUpperCase(),
     title:plan.title||'무제 피처',tagline:plan.tagline||'',theme:plan.commentary||'',price:'₩19,900',rating:'21+',
     covers:[{edition:'피처판',label:'FEATURE',img:'@'+(sc[0]?.slot||'page_1'),model:'',headline:plan.title||'',lines:sc.slice(0,3).map(s=>`${s.kicker||'PAGE'}|${s.headline||''}`),desc:plan.tagline||''}],
-    sections:sc.map(s=>({type:'feature',kicker:s.kicker||'PICTORIAL',img:'@'+s.slot,headline:s.headline||'',quote:s.quote||'',body:s.body||'',comments:s.comments||[],desc:s.headline||''}))};
+    sections:sc.map(s=>({type:'feature',comic:!!s.layout,kicker:s.kicker||'PICTORIAL',img:'@'+s.slot,headline:s.headline||'',quote:s.quote||'',body:s.body||'',comments:s.comments||[],desc:s.headline||''}))};
 }
 
 /* ── 화면 준비 ── */
@@ -186,12 +194,12 @@ function gsInit(){
 /* ── 찍기 ── */
 function gsStop(){if(GS.run)GS.run.abort.abort(new DOMException('stop','AbortError'));}
 function gsBusy(on,label){const b=gs$('gsGo');b.classList.toggle('stop',on);b.textContent=on?(label||'⏹ 멈춤'):'📰 찍는다';}
-async function gsRun(){
+async function gsRun(preset){
   const hasMat=typeof gsMatHas==='function'&&gsMatHas();
-  let seed=gs$('seed2').value.trim();if(!seed&&!hasMat){showToast('⚠️ 주제부터 던지거나 📎 재료를 올려라');gs$('seed2').focus();return;}
+  let seed=gs$('seed2').value.trim();if(!seed&&!hasMat&&!preset){showToast('⚠️ 주제부터 던지거나 📎 재료를 올려라');gs$('seed2').focus();return;}
   if(!seed)seed='(주제 없음 — 올린 재료가 곧 주제다. 재료에서 가장 꼴리는 각도를 네가 잡아라.)';
   const upImgs=GS.mode!=='issue'&&hasMat?GS.mat.imgs.slice():[];
-  const curs=gsCuratorList();if(!curs.length){showToast('⚠️ 편집장(글 AI)을 골라라 — ⚙️ 엔진실에서 키부터');return;}
+  const curs=preset?[{pid:'card',prov:{name:'📥 카드'},model:{name:'불러온 레시피'}}]:gsCuratorList();if(!curs.length){showToast('⚠️ 편집장(글 AI)을 골라라 — ⚙️ 엔진실에서 키부터');return;}
   const engines=[...document.querySelectorAll('#engineRoom input[name="imgEng"]:checked')].map(c=>c.value);
   if(!engines.length&&!(hasMat&&GS.mat.imgs.length)){showToast('⚠️ 화가를 하나는 골라라');return;}
   if(hasMat&&GS.mat.imgs.length){const blind=curs.filter(c=>!(c.model.vision||c.prov.vision));if(blind.length)showToast('⚠️ '+blind.map(c=>c.model.name).join(', ')+' 은 그림을 못 본다 — Gemini·Claude·OpenAI라야 그림 보고 논평한다');}
@@ -209,12 +217,16 @@ async function gsRun(){
     const wait=document.createElement('div');wait.className='gs-runwait';wait.textContent='✒️ 집필 중…';box.appendChild(wait);out.appendChild(box);
     let plan;
     try{
-      try{plan=await callCurator(cur.pid,cur.model,seed,signal);}
-      catch(e){if(signal.aborted)throw e;plan=await callCurator(cur.pid,cur.model,seed,signal,RAW_RETRY);}
+      if(preset)plan=JSON.parse(JSON.stringify(preset));
+      else{try{plan=await callCurator(cur.pid,cur.model,seed,signal);}
+      catch(e){if(signal.aborted)throw e;plan=await callCurator(cur.pid,cur.model,seed,signal,RAW_RETRY);}}
     }catch(e){wait.outerHTML=`<div class="gs-err">❌ 편집장 ${gsEsc(cur.model.name)}: ${gsEsc(e.message)}<br><small>다른 편집장을 고르거나 ⚙️ 엔진실에서 키를 확인해라.</small></div>`;return;}
     wait.remove();
     if(GS.run!==run)return;
-    if(GS.mode!=='issue')plan.issue=gsFeatureIssue(plan);
+    (plan.scenes||[]).forEach(sc=>{ // 🎞️ 콘티: 칸 좌표 정리 (picbook과 같은 규칙)
+      if(sc.layout&&typeof comicLayout==='function'){const lay=comicLayout(sc.layout);if(lay){sc.layout=lay;if(!sc.imported){const c=naiCfg();sc.comic=c.comic;sc.bubbles=c.bubble;}}else delete sc.layout;}
+      if(sc.imported){sc.headline=sc.headline||plan.title||sc.scene_ko;sc.kicker=sc.kicker||(sc.layout?'MANGA':'NAI CARD');}});
+    if(GS.mode!=='issue'||preset)plan.issue=gsFeatureIssue(plan);
     else if(!plan.issue)plan.issue={id:'issue_'+magIssueNo(),issue:'ISSUE '+magIssueNo(),title:plan.title||'',covers:[],sections:[]};
     const d={id:run.id*10+ci,plan,model:cur.model.name,prov:cur.prov.name,pick:{},cands:{},status:null};
     GS.ds.push(d);if(!GS.d)GS.d=d;
@@ -252,10 +264,15 @@ function gsPage(out,d,sc,i){
   const pic=document.createElement('div');pic.className='gs-pic';
   pic.innerHTML=`<div class="bg"></div><span class="no">${String(i+1).padStart(2,'0')}</span><div class="wait"><div class="sp"></div>${gsEsc(sc.scene_ko||'')}<br>찍는 중</div>`;
   const tools=document.createElement('div');tools.className='tools';
-  const tb=(t,tip,fn)=>{const b=document.createElement('button');b.textContent=t;b.title=tip;b.onclick=e=>{e.stopPropagation();fn();};tools.appendChild(b);};
+  const tb=(t,tip,fn)=>{const b=document.createElement('button');b.textContent=t;b.title=tip;b.onclick=e=>{e.stopPropagation();fn(e);};tools.appendChild(b);};
   tb('💾 저장','이 그림 저장 (엔진실의 저장 대상: 다운로드·폴더·Drive)',()=>{const u=d.pick[sc.slot];if(!u)return showToast('아직 그림이 없다');saveImage(u,safeName(`geollim_${d.plan.title||'feature'}_${sc.slot}`));});
   tb('🔄 다시','이 그림 재생성 — 같은 화가로 한 장 더, 바로 교체',()=>{let eng=pg.engOf[d.pick[sc.slot]];if(!eng||eng==='upload')eng=([...document.querySelectorAll('#engineRoom input[name="imgEng"]:checked')][0]||{}).value||'nai';gsShoot(d,sc,eng,pg,null,true);});
   tb('❤️ 좋아','이 그림 좋아 — 이 형태·화풍을 다음 판부터 점점 더 반영',()=>{const u=d.pick[sc.slot];if(!u)return showToast('아직 그림이 없다');gsLike(d,sc,pg.engOf[u]||'nai');});
+  tb('🃏 카드','NovelAI 카드 PNG — NovelAI 웹에 끌어다 놓으면 프롬프트·인물 칸·좌표가 채워진다 (Shift+클릭: 콘티 JSON)',async e=>{
+    if(typeof storyCard!=='function')return showToast('카드 기능 없음');const ori=magOri(sc,d.plan.orientation),t=d.plan.title||'geollim',fn=safeName(`geollim_${t}_${sc.slot}`);
+    const card=storyCard(sc,ori,t);
+    if(e&&e.shiftKey){dlBlob(new Blob([JSON.stringify(card,null,2)],{type:'application/json'}),fn+'_storyboard.json');return;}
+    dlBlob(await naiCardPng(card),fn+'_naicard.png');showToast('🃏 카드 저장 — NovelAI 웹에 끌어다 놓아라');});
   tb('📋 프롬프트','이 그림 프롬프트 복사',()=>{const eng=pg.engOf[d.pick[sc.slot]]||'nai';const nai=/^nai|civanima/.test(eng);const t=(d.plan.character_sheet&&!nai?d.plan.character_sheet+'\n':'')+(nai?sc.prompt_tags+(sc.negative?'\n\nNegative: '+sc.negative:''):sc.prompt_natural);navigator.clipboard.writeText(t||'').then(()=>showToast('📋 프롬프트 복사됨'));});
   pic.appendChild(tools);
   const th=document.createElement('div');th.className='gs-thumbs';th.hidden=true;pic.appendChild(th);
@@ -266,8 +283,9 @@ function gsPage(out,d,sc,i){
   ov.innerHTML=`<div class="kick">${gsEsc(sc.kicker||sec.kicker||(GS.mode==='issue'?sc.slot.toUpperCase():'PICTORIAL'))}</div><h3>${gsInline(head)}</h3><div class="body">${gsParas(sc.body||sec.body||sec.comment||'')}</div>`;
   const pno=document.createElement('span');pno.className='gs-pno';pno.textContent=String(i+2).padStart(3,'0');
   fr.append(ov,pno);pic.insertBefore(fr,tools);
+  if(sc.layout){ov.hidden=true;el2.classList.add('comic');}
   const tx=document.createElement('div');tx.className='gs-under';
-  tx.innerHTML=`${(sc.quote||sec.quote)?`<q>${gsInline(sc.quote||sec.quote)}</q>`:''}${(sc.comments||[]).length?`<div class="cm">${sc.comments.map(c=>`<div><b>${gsEsc(c.nick||'ㅇㅇ')}</b><i>(${gsEsc(c.ip||'')})</i> ${gsInline(c.text)}<em>▲${c.up|0}</em></div>`).join('')}</div>`:''}`;
+  tx.innerHTML=`${sc.layout?`<div class="gs-ctitle"><b>${gsEsc(sc.kicker||'MANGA')}</b> ${gsInline(head)}</div><div class="gs-cbody">${gsParas(sc.body||'')}</div>`:''}${(sc.quote||sec.quote)?`<q>${gsInline(sc.quote||sec.quote)}</q>`:''}${(sc.comments||[]).length?`<div class="cm">${sc.comments.map(c=>`<div><b>${gsEsc(c.nick||'ㅇㅇ')}</b><i>(${gsEsc(c.ip||'')})</i> ${gsInline(c.text)}<em>▲${c.up|0}</em></div>`).join('')}</div>`:''}`;
   el2.append(pic);if(tx.innerHTML)el2.append(tx);out.appendChild(el2);
   const pg={el:el2,pic,th,engOf:{},show(u){const im=pic.querySelector('img.main')||(()=>{pic.querySelector('.wait')?.remove();pic.querySelector('.err')?.remove();const m=document.createElement('img');m.className='main';m.onclick=()=>showModal(m.src,safeName(`geollim_${sc.slot}`));fr.insertBefore(m,ov);fr.classList.add('has');return m;})();im.onload=()=>{if(typeof gmApplyZone==='function')gmApplyZone(ov,im);};im.src=u;pic.querySelector('.bg').style.backgroundImage=`url("${u}")`;
     th.querySelectorAll('.t').forEach(t=>t.classList.toggle('on',t._u===u));}};
@@ -298,3 +316,32 @@ function gsRpCfgInit(){
   let c={};try{c=JSON.parse(localStorage.getItem('gm_rp_cfg')||'{}')||{};}catch(e){}
   ids.forEach((id,i)=>{const el=gs$(id);if(!el)return;el.value=c[keys[i]]??'';el.oninput=()=>{c[keys[i]]=el.value;localStorage.setItem('gm_rp_cfg',JSON.stringify(c));};});
 }
+
+// 📥 카드 불러오기 — 콘티 JSON · 🃏 카드 PNG · NovelAI가 만든 PNG → 편집장 건너뛰고 그 레시피 그대로 지면
+async function gsCardImport(file){
+  try{
+    let obj;
+    if(/\.png$/i.test(file.name)||file.type==='image/png'){const t=pngReadText(await file.arrayBuffer());
+      if(t.rk_storyboard_card)obj=JSON.parse(t.rk_storyboard_card);else if(t.Comment)obj=JSON.parse(t.Comment);else throw new Error('이 PNG엔 NAI 메타데이터가 없다 (스크린샷·재저장본은 지워진다)');}
+    else{const s=await file.text();obj=JSON.parse((s.match(/```(?:json)?\s*([\s\S]*?)```/)||[0,s])[1].replace(/,\s*([}\]])/g,'$1'));}
+    const plan=cardToScene(obj);
+    if(plan.scenes[0].characters.length&&!naiCfg().chars){const c=naiCfg();c.chars=true;naiCfgSave(c);const cb=document.getElementById('naiChars');if(cb)cb.checked=true;}
+    plan.scenes.forEach((sc,i)=>{sc.slot='page_'+(i+1);if(sc.wh&&!sc.orientation)sc.orientation=plan.orientation;});
+    showToast('📥 카드 레시피로 바로 찍는다 — 화가 칩에서 NovelAI를 켜 둬라');
+    gsRun(plan);
+  }catch(e){showToast('⚠️ 카드 불러오기 실패: '+e.message);}
+}
+// 🎞️ 만화 콘티 컨트롤 — 엔진실 NAI 설정과 같은 값을 쓴다
+function gsComicInit(){
+  const box=gs$('gsComic');if(!box||typeof naiCfg!=='function')return;
+  const pick=(id,v)=>{const e=document.getElementById(id);if(e&&e.value!==v){e.value=v;e.dispatchEvent(new Event('change'));}};
+  const lay=gs$('gsComicLayout'),src=document.getElementById('naiLayout');if(lay&&src){lay.replaceChildren(...[...src.options].map(o=>new Option(o.textContent,o.value)));}
+  const paint=()=>{const c=naiCfg();box.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.comic===c.comic));
+    gs$('gsComicOpts').hidden=!gsComic();if(lay)lay.value=c.layout;gs$('gsComicBubble').value=c.bubble;gs$('gsComicOrder').value=c.order;};
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{pick('naiComic',b.dataset.comic);paint();});
+  if(lay)lay.onchange=()=>pick('naiLayout',lay.value);
+  gs$('gsComicBubble').onchange=e=>pick('naiBubble',e.target.value);gs$('gsComicOrder').onchange=e=>pick('naiOrder',e.target.value);
+  const f=gs$('gsCardFile');gs$('gsCardBtn').onclick=()=>f.click();f.onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)gsCardImport(file);};
+  paint();
+}
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',()=>setTimeout(gsComicInit,120)):setTimeout(gsComicInit,120);
