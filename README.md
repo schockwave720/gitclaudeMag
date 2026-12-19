@@ -8,14 +8,14 @@
 | 파일 | 하는 일 |
 |---|---|
 | `index.html` | **잡지 리더**: 연령 확인 게이트, 트리플 커버 스위처(탭·스와이프), CONTENTS, 2쪽 펼침(← →)과 모바일 세로 스크롤, 라이트박스(확대·저장), 호수 전환 |
-| `studio.html` | **편집국**: picbook(그림책 제조기) v1216-2 엔진을 그대로 쓴다. 같은 큐레이터, 같은 화가(NAI V5·Gemini·GPT·Grok·Muse·Civitai·Krea…), 같은 🔒 키 금고. 기획 씨앗 한 줄을 넣으면 한 호 전체 원고와 화보가 나온다 |
+| `studio.html` | 옛 편집국 주소. 이제 **picbook(그림책제조기)의 📰 잡지책 모드**(`../picbook/?mode=mag`)로 넘겨 준다. 편집국 코드는 picbook 레포에 있다. |
 | `content/issue_NNN/` | 호수 하나. `meta.json`, 본문 `.md`, `images/` |
 | `content/issues.json` | 호수 목록. push하면 Action이 자동으로 다시 만든다 |
 | `worker/worker.js` | (선택) Cloudflare Workers + KV 실시간 집계 API |
 
 ## 편집국 쓰는 법
 
-1. `studio.html`을 연다. picbook과 같은 주소(`schockwave720.github.io/…`)에 올라가 있으면 **picbook의 키 금고를 그대로 쓴다**. 같은 origin이라 localStorage를 공유하기 때문이다.
+1. 그림책제조기에서 📰 잡지책 모드를 연다 (`studio.html`도 그리로 넘어간다). picbook과 같은 주소(`schockwave720.github.io/…`)에 올라가 있으면 **picbook의 키 금고를 그대로 쓴다**. 같은 origin이라 localStorage를 공유하기 때문이다.
 2. 📰 편집 회의 칸에 호수와 내지 화보 컷 수를 넣는다. 필요하면 모델 지정, 원고 입고(하이쿠 2·3등 같은 완성 원고)도 넣는다.
 3. 🌱 씨앗에 테마 한 줄을 넣고 큐레이터와 화가를 고른 뒤 **📰 이번 호 찍기**를 누른다.
 4. 슬롯마다 첫 그림이 자동으로 채택된다. 다른 컷이 낫다면 그 그림의 📌를 누른다.
