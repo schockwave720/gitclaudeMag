@@ -143,3 +143,9 @@ body.gs-bare .gs-chip[data-adult="0"]{opacity:.35;text-decoration:line-through}
 @media(max-width:700px){.gs-ov{padding:30% 5% 5%}.gs-ov h3{font-size:clamp(19px,6vw,30px)}.gs-ov .body p{font-size:12.5px}}
 .gs-pic img.main{max-height:calc(100vh - 110px)}
 .gs-pno{position:absolute;right:3%;bottom:2.5%;font-size:12px;color:#fff;opacity:.7;text-shadow:0 1px 6px rgba(0,0,0,.6);line-height:1}
+
+/* 🎞️ 만화 지면: 글은 그림 밑으로 */
+.gs-spread.comic .gs-under{padding:14px 18px}
+.gs-ctitle{font-family:'Noto Serif KR',serif;font-size:18px;color:#fff;margin-bottom:6px}.gs-ctitle b{font-family:inherit;font-size:11px;letter-spacing:.2em;color:#ff7a95;margin-right:8px;font-weight:700}
+.gs-cbody p{margin:0 0 4px;line-height:1.6}
+#gsComicOpts{flex-wrap:wrap;gap:6px;margin-top:6px}#gsComicOpts .gs-in{width:auto;max-width:200px}
